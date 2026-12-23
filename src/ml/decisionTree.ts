@@ -161,6 +161,67 @@ export function buildDecisionTree(
   return recurse(records, 0);
 }
 
+/**
+ * 15 soruluk tam test sonuçlarında şans eseri 1-2 zor soruyu bilip temel soruları kaçıran
+ * öğrencilerin (ör. 7/15 ile C1 çıkması) gerçekçi olmayan üst seviyelere atanmasını önler.
+ */
+function applyScoreConsistencyGuard(
+  rawLevel: CEFRLevel,
+  answers: readonly BinaryAnswer[],
+): { level: CEFRLevel; note?: string } {
+  if (answers.length < 15) {
+    return { level: rawLevel };
+  }
+
+  let totalCorrect = 0;
+  for (let i = 0; i < 15; i++) {
+    if (answers[i] === 1) totalCorrect += 1;
+  }
+
+  // Temel A1/A2 çekirdek soruları: S1 (0), S2 (1), S4 (3), S5 (4)
+  const foundationCorrect =
+    (answers[0] === 1 ? 1 : 0) +
+    (answers[1] === 1 ? 1 : 0) +
+    (answers[3] === 1 ? 1 : 0) +
+    (answers[4] === 1 ? 1 : 0);
+
+  let maxLevelIdx: number;
+  let minLevelIdx: number;
+
+  if (totalCorrect <= 3) {
+    maxLevelIdx = 0; // A1
+    minLevelIdx = 0;
+  } else if (totalCorrect <= 6) {
+    maxLevelIdx = 1; // A2
+    minLevelIdx = 0;
+  } else if (totalCorrect <= 9) {
+    // Temel A1/A2 sorularının en az 3'ü doğru değilse B1'e çıkamaz -> A2
+    maxLevelIdx = foundationCorrect >= 3 ? 2 : 1; // B1 veya A2
+    minLevelIdx = 1;
+  } else if (totalCorrect <= 12) {
+    maxLevelIdx = foundationCorrect >= 3 ? 3 : 2; // B2 veya B1
+    minLevelIdx = 2;
+  } else {
+    maxLevelIdx = 4; // C1
+    minLevelIdx = 3; // En az B2
+  }
+
+  const rawIdx = CEFR_LEVELS.indexOf(rawLevel);
+  const clampedIdx = Math.max(minLevelIdx, Math.min(maxLevelIdx, rawIdx));
+  const finalLevel = CEFR_LEVELS[clampedIdx];
+
+  if (finalLevel === rawLevel) {
+    return { level: rawLevel };
+  }
+
+  const note =
+    clampedIdx < rawIdx
+      ? `Karar ağacı zor sorulardaki isabetle ${rawLevel} gördü; ancak ${totalCorrect}/15 genel puan ve temel soru dengesi nedeniyle seviye ${finalLevel} bandına kalibre edildi.`
+      : `Genel başarı puanı (${totalCorrect}/15) temel eşiği aştığı için seviye ${rawLevel} yerine ${finalLevel} bandına yükseltildi.`;
+
+  return { level: finalLevel, note };
+}
+
 export function predictWithTree(
   root: TreeNode,
   answers: readonly BinaryAnswer[],
@@ -185,8 +246,12 @@ export function predictWithTree(
     current = nextNode;
   }
 
+  const guarded = applyScoreConsistencyGuard(current.predictedLevel, answers);
+
   return {
-    predictedLevel: current.predictedLevel,
+    predictedLevel: guarded.level,
+    rawTreeLevel: current.predictedLevel,
+    guardrailNote: guarded.note,
     confidence: current.confidence,
     distribution: current.distribution,
     leafSampleCount: current.sampleCount,

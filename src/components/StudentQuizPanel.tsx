@@ -507,6 +507,11 @@ export function StudentQuizPanel({
           <span className="pill pill-amber mono">{info.title}</span>
         </div>
         <p className="coach-message-text">{report.message}</p>
+        {prediction.guardrailNote && (
+          <p style={{ margin: '0.6rem 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+            <strong>Tutarlılık Notu:</strong> {prediction.guardrailNote}
+          </p>
+        )}
       </section>
 
       {/* Sınav Sonu Sürpriz Ödül Sandığı (Duolingo-Tarzı Ödül Mekaniği) */}
