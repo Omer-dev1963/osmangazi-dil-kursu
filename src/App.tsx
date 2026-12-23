@@ -5,6 +5,7 @@ import { DecisionTreePanel } from './components/DecisionTreePanel';
 import { KpiStrip } from './components/KpiStrip';
 import { PredictionPanel } from './components/PredictionPanel';
 import { QuestionsPanel } from './components/QuestionsPanel';
+import { StudentQuizPanel } from './components/StudentQuizPanel';
 import { TabKey, TopBar } from './components/TopBar';
 import {
   DEFAULT_DATASET,
@@ -16,12 +17,12 @@ import { trainPlacementModel } from './ml/placementEngine';
 import { BinaryAnswer, PredictionResult, StudentRecord, TreeConfig } from './types/placement';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<TabKey>('predict');
+  const [activeTab, setActiveTab] = useState<TabKey>('quiz');
   const [dataset, setDataset] = useState<StudentRecord[]>(() => [...DEFAULT_DATASET]);
   const [isCustomDataset, setIsCustomDataset] = useState(false);
   const [config, setConfig] = useState<TreeConfig>(() => ({ ...DEFAULT_TREE_CONFIG }));
 
-  // Varsayılan olarak müşteri dosyasındaki Örnek 302 (B2) yüklü başlar
+  // Varsayılan olarak müşteri dosyasındaki Örnek 302 (B2) danışman panelinde yüklü başlar
   const [answers, setAnswers] = useState<BinaryAnswer[]>(() => [
     ...INSTRUCTOR_SAMPLE_RECORDS[1].answers,
   ]);
@@ -63,7 +64,30 @@ export default function App() {
       />
 
       <main className="main-content">
-        <KpiStrip model={model} />
+        {activeTab !== 'quiz' && <KpiStrip model={model} />}
+
+        <div
+          role="tabpanel"
+          id="panel-quiz"
+          aria-labelledby="tab-quiz"
+          hidden={activeTab !== 'quiz'}
+        >
+          {activeTab === 'quiz' && (
+            <StudentQuizPanel
+              model={model}
+              onCompleteQuiz={(quizBinary, quizPred) => {
+                setAnswers(quizBinary);
+                setReferenceStudent(null);
+                setHighlightedPrediction(quizPred);
+              }}
+              onOpenCounselorMode={() => {
+                setActiveTab('predict');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onInspectInTree={handleInspectInTree}
+            />
+          )}
+        </div>
 
         <div
           role="tabpanel"
@@ -150,11 +174,11 @@ export default function App() {
       <footer className="app-footer">
         <div className="footer-inner">
           <span>
-            <strong>Osmangazi Dil Kursu</strong> · Takım Algol · Yapay Zekâya Giriş (2026–2027)
+            <strong>Osmangazi Dil Kursu</strong> · Ömer Karatay · Yapay Zekâya Giriş (2026–2027)
           </span>
           <span>
-            Firma ve kişiler hayalidir; dersin takım projesi için hazırlanmıştır. Tüm hesaplama
-            tarayıcıda yapılır.
+            Firma ve kişiler hayalidir; dersin projesi için hazırlanmıştır. Tüm hesaplama tarayıcıda
+            yapılır.
           </span>
         </div>
       </footer>
