@@ -111,7 +111,8 @@ export function generatePersonalReport(
     };
   });
 
-  const strengths = correctTopics.slice(0, 2);
+  // Doğru yapılan en zor (en üst seviye) 2 konuyu öne çıkar
+  const strengths = correctTopics.slice(-2);
   const gaps = wrongTopics.slice(0, 2);
   const strengthText = joinTurkishList(strengths);
   const gapText = joinTurkishList(gaps);
