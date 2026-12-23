@@ -342,7 +342,7 @@ export function PredictionPanel({
                       %{((1 - adaptiveWalk.result.questionsUsedCount / 60) * 100).toFixed(0)} zaman
                       tasarrufu
                     </strong>{' '}
-                    sağlandı. Sağdaki özetten önerilen sınıfı görebilirsiniz.
+                    sağlandı. Tahmin özetinden önerilen sınıfı ve karar yolunu inceleyebilirsiniz.
                   </div>
                 )}
               </div>

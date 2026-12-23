@@ -147,29 +147,31 @@ export function DecisionTreePanel({ model, activePrediction }: DecisionTreePanel
               <GitBranch size={14} aria-hidden="true" />
               Derinlik: {model.treeDepth} · {model.leafCount} yaprak
             </span>
-            <button
-              type="button"
-              className="btn btn-sm"
-              aria-label="Ağacı uzaklaştır"
-              onClick={() => setZoom((z) => Math.max(0.6, Number((z - 0.15).toFixed(2))))}
-            >
-              <ZoomOut size={15} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm mono"
-              onClick={() => setZoom(1)}
-            >
-              %{Math.round(zoom * 100)}
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm"
-              aria-label="Ağacı yakınlaştır"
-              onClick={() => setZoom((z) => Math.min(1.5, Number((z + 0.15).toFixed(2))))}
-            >
-              <ZoomIn size={15} aria-hidden="true" />
-            </button>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'nowrap' }}>
+              <button
+                type="button"
+                className="btn btn-sm"
+                aria-label="Ağacı uzaklaştır"
+                onClick={() => setZoom((z) => Math.max(0.6, Number((z - 0.15).toFixed(2))))}
+              >
+                <ZoomOut size={15} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm mono"
+                onClick={() => setZoom(1)}
+              >
+                %{Math.round(zoom * 100)}
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                aria-label="Ağacı yakınlaştır"
+                onClick={() => setZoom((z) => Math.min(1.5, Number((z + 0.15).toFixed(2))))}
+              >
+                <ZoomIn size={15} aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
 
