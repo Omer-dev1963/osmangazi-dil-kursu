@@ -75,7 +75,7 @@ Depo doğrudan **Vercel**'e bağlandığında Vite projesi olarak otomatik algı
    **Araç:** `src/components/*.tsx`, `npm run build`.  
    **Sonuç:** `AgreementPanel.tsx` içinde statik JSX sınıf adı yazım hatası (`cefr-{...}`) derleme öncesinde kod denetimi sırasında yakalanıp template literal ile düzeltildi; üretim derlemesi sıfır hata ile tamamlandı.
 
-### Ajanın Önerdiği ve Reddedilen / Değiştirilen Adımlar
+### Ajanın yaptığı ve benim reddettiğim adımlar
 
 - **Harici LLM API ile seviye tahmini (Reddedildi):** Her tahmin için ücretli API anahtarı gerektirmesi, gecikme oluşturması ve güvenlik/gizli anahtar riski doğurması nedeniyle reddedildi. Bunun yerine açıklanabilir ve deterministik **yerel CART Karar Ağacı** tercih edildi.
 - **Ağır grafik kütüphanesi ekleme (Reddedildi):** Bundle boyutunu büyütmemek ve mobil ekranda tam kontrol sağlamak için üçüncü parti grafik paketleri yerine hafif, erişilebilir özel **SVG** grafik ve karar ağacı bileşenleri yazıldı.
@@ -108,3 +108,16 @@ Depo doğrudan **Vercel**'e bağlandığında Vite projesi olarak otomatik algı
 2. **Canlı Tahmin (1.5 dk):** Telefondan canlı Vercel adresini aç; önce **Örnek 301 (A2)** ve **Örnek 302 (B2)** kayıtlarını tek tıkla test et, ardından **Uyarlanabilir Mod** ile sadece 3–4 soruda seviye tahmini yap.
 3. **Uyuşma & Ayırt Edici Sorular (1.5 dk):** **Uzun Sınav Uyuşması** sekmesinde Karmaşıklık Matrisini, **Ayırt Edici Sorular** sekmesinde `S8`/`S12` gibi zayıf soruların nasıl tespit edildiğini ve **Karar Ağacı** sekmesinde aktif yolu göster.
 4. **Kod Denetimi & Yakalanan Hata (1 dk):** İlk test koşusunda `%74.2` doğrulukla düşen `Vitest` testi, yapılan kalibrasyon ve güvenli CSV doğrulamasını özetle.
+
+---
+
+## 7. Dal (Branch) ve Geri Alma (Revert) Pratiği (10. Hafta)
+
+- **Özellik Dalı:** `feature/sinif-dagilim-ozeti` (commit `10bf72e`) — kurs danışmanları için 100 kayıtlık tahmini sınıf ve şube planlama kartı (`ClassDistributionCard.tsx`) eklendi.
+- **Vercel Önizleme (Preview) Adresi:** https://osmangazi-dil-kursu-git-feature-sinif-dagil-914d41-omer-dev1963.vercel.app
+- **Main'e Birleştirme (Merge):** `95561cb` (`git merge --no-ff feature/sinif-dagilim-ozeti`)
+- **Bilerek Bozuk Commit ve `git revert`:**
+  - Bozuk commit: `9f2ab8c` (`computeGini` formülü bilerek `1 + sumSquares` yapılarak `Vitest`'te 6 testin başarısız olduğu doğrulandı).
+  - Geri alma commit'i: `f7d366e` (`git revert --no-edit 9f2ab8c` ile temizce geri alındı ve tüm `13/13` test yeniden geçti).
+
+![Git Dal ve Geri Alma Geçmişi](./docs/git-revert-history.png)
