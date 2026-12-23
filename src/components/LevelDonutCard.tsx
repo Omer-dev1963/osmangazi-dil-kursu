@@ -7,11 +7,11 @@ interface LevelDonutCardProps {
 }
 
 const DONUT_COLORS: Record<CEFRLevel, string> = {
-  A1: '#18b89a',
-  A2: '#4e8df5',
-  B1: '#6841e7',
-  B2: '#f59e3d',
-  C1: '#df4b82',
+  A1: '#2dd4bf',
+  A2: '#38bdf8',
+  B1: '#8b5cf6',
+  B2: '#fbbf24',
+  C1: '#f472b6',
 };
 
 const LEVEL_NAMES: Record<CEFRLevel, string> = {
@@ -69,7 +69,7 @@ export function LevelDonutCard({
       <div className="donut-body">
         <div className="donut-ring">
           <svg viewBox="0 0 160 160" role="img" aria-label={`Toplam ${total} öğrencinin A1-C1 dağılımı`}>
-            <circle cx="80" cy="80" r={radius} fill="none" stroke="#f0eff8" strokeWidth="18" />
+            <circle cx="80" cy="80" r={radius} fill="none" stroke="rgba(148, 163, 184, 0.16)" strokeWidth="18" />
             {segments.map((seg) =>
               seg.count > 0 ? (
                 <circle

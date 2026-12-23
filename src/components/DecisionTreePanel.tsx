@@ -25,11 +25,11 @@ interface PositionedNode {
 }
 
 const LEVEL_COLORS: Record<CEFRLevel, { bg: string; stroke: string; text: string }> = {
-  A1: { bg: '#daf6ef', stroke: '#0e8274', text: '#0e8274' },
-  A2: { bg: '#e3eeff', stroke: '#2565c7', text: '#2565c7' },
-  B1: { bg: '#efe7ff', stroke: '#6e40d7', text: '#6e40d7' },
-  B2: { bg: '#fff0d9', stroke: '#bc5e0d', text: '#bc5e0d' },
-  C1: { bg: '#ffe3ee', stroke: '#c23468', text: '#c23468' },
+  A1: { bg: '#0c2b2c', stroke: '#2dd4bf', text: '#5eead4' },
+  A2: { bg: '#0d2540', stroke: '#38bdf8', text: '#7dd3fc' },
+  B1: { bg: '#1e1945', stroke: '#8b5cf6', text: '#c4b5fd' },
+  B2: { bg: '#2f210b', stroke: '#f59e0b', text: '#fcd34d' },
+  C1: { bg: '#34132b', stroke: '#f472b6', text: '#f9a8d4' },
 };
 
 function computeTreeLayout(root: TreeNode): {
@@ -208,7 +208,7 @@ export function DecisionTreePanel({ model, activePrediction }: DecisionTreePanel
                   <path
                     d={d}
                     fill="none"
-                    stroke={isHighlighted ? '#6841e7' : '#d6d9e7'}
+                    stroke={isHighlighted ? '#22d3ee' : '#334155'}
                     strokeWidth={isHighlighted ? 3.2 : 1.75}
                   />
                   <rect
@@ -217,8 +217,8 @@ export function DecisionTreePanel({ model, activePrediction }: DecisionTreePanel
                     width="32"
                     height="18"
                     rx="9"
-                    fill={isCorrectEdge ? '#ecfdf3' : '#fef3f2'}
-                    stroke={isCorrectEdge ? '#067647' : '#b42318'}
+                    fill={isCorrectEdge ? '#0c2b24' : '#341220'}
+                    stroke={isCorrectEdge ? '#34d399' : '#fb7185'}
                     strokeWidth="1"
                   />
                   <text
@@ -228,7 +228,7 @@ export function DecisionTreePanel({ model, activePrediction }: DecisionTreePanel
                     fontSize="10"
                     fontWeight="700"
                     fontFamily="var(--font-mono)"
-                    fill={isCorrectEdge ? '#067647' : '#b42318'}
+                    fill={isCorrectEdge ? '#6ee7b7' : '#fda4af'}
                   >
                     {isCorrectEdge ? '1' : '0'}
                   </text>
@@ -266,8 +266,8 @@ export function DecisionTreePanel({ model, activePrediction }: DecisionTreePanel
                       width="108"
                       height="52"
                       rx="11"
-                      fill={isOnActivePath ? '#f0ebff' : '#ffffff'}
-                      stroke={isSelected ? '#f89035' : isOnActivePath ? '#6841e7' : '#d6d9e7'}
+                      fill={isOnActivePath ? '#1e1b4b' : '#111a31'}
+                      stroke={isSelected ? '#fbbf24' : isOnActivePath ? '#22d3ee' : '#334155'}
                       strokeWidth={isSelected ? 3 : isOnActivePath ? 2.4 : 1.4}
                     />
                     <text
@@ -277,7 +277,7 @@ export function DecisionTreePanel({ model, activePrediction }: DecisionTreePanel
                       fontSize="12.5"
                       fontWeight="700"
                       fontFamily="var(--font-mono)"
-                      fill="#1a2321"
+                      fill="#f8fafc"
                     >
                       {q.code} ({q.targetLevel})
                     </text>
@@ -287,7 +287,7 @@ export function DecisionTreePanel({ model, activePrediction }: DecisionTreePanel
                       textAnchor="middle"
                       fontSize="10"
                       fontFamily="var(--font-mono)"
-                      fill="#485652"
+                      fill="#94a3b8"
                     >
                       n={node.sampleCount} · G={node.gini.toFixed(2)}
                     </text>
@@ -319,7 +319,7 @@ export function DecisionTreePanel({ model, activePrediction }: DecisionTreePanel
                     height="50"
                     rx="14"
                     fill={palette.bg}
-                    stroke={isSelected ? '#f89035' : isOnActivePath ? '#6841e7' : palette.stroke}
+                    stroke={isSelected ? '#fbbf24' : isOnActivePath ? '#22d3ee' : palette.stroke}
                     strokeWidth={isSelected ? 3 : isOnActivePath ? 2.8 : 1.5}
                   />
                   <text
@@ -339,7 +339,7 @@ export function DecisionTreePanel({ model, activePrediction }: DecisionTreePanel
                     textAnchor="middle"
                     fontSize="10"
                     fontFamily="var(--font-mono)"
-                    fill="#485652"
+                    fill="#cbd5e1"
                   >
                     %{Math.round(node.confidence * 100)} · n={node.sampleCount}
                   </text>

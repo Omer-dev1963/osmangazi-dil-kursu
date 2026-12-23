@@ -84,7 +84,7 @@ export function QuestionsPanel({ model }: QuestionsPanelProps) {
                       x2={svgW - padR}
                       y1={y}
                       y2={y}
-                      stroke="#e6e8f1"
+                      stroke="rgba(148, 163, 184, 0.2)"
                       strokeDasharray={tick === 1 ? undefined : '4 4'}
                     />
                     <text
@@ -92,7 +92,7 @@ export function QuestionsPanel({ model }: QuestionsPanelProps) {
                       y={y + 4}
                       textAnchor="end"
                       fontSize="11"
-                      fill="#667571"
+                      fill="#94a3b8"
                       fontFamily="var(--font-mono)"
                     >
                       %{Math.round(tick * 100)}
@@ -104,11 +104,11 @@ export function QuestionsPanel({ model }: QuestionsPanelProps) {
               <path
                 d={withinOneLine}
                 fill="none"
-                stroke="#16b596"
-                strokeWidth="2.5"
+                stroke="#2dd4bf"
+                strokeWidth="2.6"
                 strokeDasharray="6 4"
               />
-              <path d={exactLine} fill="none" stroke="#6841e7" strokeWidth="3.2" />
+              <path d={exactLine} fill="none" stroke="#8b5cf6" strokeWidth="3.2" />
 
               {questionCountCurve.map((pt) => {
                 const x = toX(pt.questionCount);
@@ -116,14 +116,14 @@ export function QuestionsPanel({ model }: QuestionsPanelProps) {
                 const yNear = toY(pt.withinOneAccuracy);
                 return (
                   <g key={pt.questionCount}>
-                    <circle cx={x} cy={yNear} r="3.5" fill="#16b596" />
-                    <circle cx={x} cy={yExact} r="4.5" fill="#6841e7" stroke="#ffffff" strokeWidth="1.5" />
+                    <circle cx={x} cy={yNear} r="3.5" fill="#2dd4bf" />
+                    <circle cx={x} cy={yExact} r="4.5" fill="#8b5cf6" stroke="#080d1a" strokeWidth="1.5" />
                     <text
                       x={x}
                       y={svgH - 12}
                       textAnchor="middle"
                       fontSize="11"
-                      fill="#485652"
+                      fill="#cbd5e1"
                       fontFamily="var(--font-mono)"
                     >
                       {pt.questionCount}
@@ -137,7 +137,7 @@ export function QuestionsPanel({ model }: QuestionsPanelProps) {
                 y={svgH - 1}
                 textAnchor="middle"
                 fontSize="11"
-                fill="#667571"
+                fill="#94a3b8"
               >
                 Kullanılan en ayırt edici soru sayısı (N)
               </text>
@@ -285,12 +285,12 @@ export function QuestionsPanel({ model }: QuestionsPanelProps) {
                     </td>
                     {CEFR_LEVELS.map((lvl) => {
                       const rate = item.levelCorrectRates[lvl];
-                      const alpha = 0.08 + rate * 0.42;
+                      const alpha = 0.08 + rate * 0.45;
                       return (
                         <td
                           key={lvl}
                           className="matrix-cell"
-                          style={{ background: `rgba(104, 65, 231, ${alpha.toFixed(2)})` }}
+                          style={{ background: `rgba(124, 92, 255, ${alpha.toFixed(2)})` }}
                         >
                           %{Math.round(rate * 100)}
                         </td>
