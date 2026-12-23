@@ -92,13 +92,13 @@ export function HeroIllustration() {
 
       {/* Sağ altta süzülen başarı rozeti */}
       <g filter="url(#softFloat)">
-        <rect x="256" y="168" width="104" height="50" rx="15" fill="#FFFFFF" stroke="#DCF5EC" strokeWidth="1.5" />
-        <rect x="266" y="179" width="28" height="28" rx="9" fill="url(#heroMintGrad)" />
-        <path d="M274.5 193.5L278.5 197.5L286 189" stroke="#FFFFFF" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
-        <text x="302" y="191" fill="#1C203D" fontSize="12" fontWeight="800" fontFamily="DM Sans, sans-serif">
+        <rect x="244" y="168" width="122" height="50" rx="15" fill="#FFFFFF" stroke="#DCF5EC" strokeWidth="1.5" />
+        <rect x="254" y="179" width="28" height="28" rx="9" fill="url(#heroMintGrad)" />
+        <path d="M262.5 193.5L266.5 197.5L274 189" stroke="#FFFFFF" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+        <text x="290" y="191" fill="#1C203D" fontSize="12" fontWeight="800" fontFamily="DM Sans, sans-serif">
           +350 XP
         </text>
-        <text x="302" y="205" fill="#666E87" fontSize="9.5" fontWeight="500" fontFamily="DM Sans, sans-serif">
+        <text x="290" y="205" fill="#666E87" fontSize="9.5" fontWeight="500" fontFamily="DM Sans, sans-serif">
           Sürpriz Sandık
         </text>
       </g>
