@@ -1,0 +1,131 @@
+import { useRef } from 'react';
+import {
+  BarChart3,
+  BookOpenCheck,
+  Database,
+  GitBranch,
+  GraduationCap,
+  Sparkles,
+} from 'lucide-react';
+
+export type TabKey = 'predict' | 'agreement' | 'questions' | 'tree' | 'dataset';
+
+interface TabDef {
+  key: TabKey;
+  label: string;
+  icon: typeof Sparkles;
+}
+
+export const APP_TABS: readonly TabDef[] = [
+  { key: 'predict', label: 'Seviye Tahmini', icon: Sparkles },
+  { key: 'agreement', label: 'Uzun Sınav Uyuşması', icon: BookOpenCheck },
+  { key: 'questions', label: 'Ayırt Edici Sorular', icon: BarChart3 },
+  { key: 'tree', label: 'Karar Ağacı', icon: GitBranch },
+  { key: 'dataset', label: 'Veri Seti & Ayar', icon: Database },
+] as const;
+
+interface TopBarProps {
+  activeTab: TabKey;
+  onSelectTab: (tab: TabKey) => void;
+  studentCount: number;
+  exactAccuracyPct: number;
+}
+
+export function TopBar({
+  activeTab,
+  onSelectTab,
+  studentCount,
+  exactAccuracyPct,
+}: TopBarProps) {
+  const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  function selectAndFocus(index: number) {
+    const nextTab = APP_TABS[index];
+    onSelectTab(nextTab.key);
+    const el = buttonRefs.current[index];
+    if (el) {
+      el.focus();
+      el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }
+
+  function handleKeyDown(event: React.KeyboardEvent, currentIndex: number) {
+    const count = APP_TABS.length;
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      selectAndFocus((currentIndex + 1) % count);
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      selectAndFocus((currentIndex - 1 + count) % count);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      selectAndFocus(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      selectAndFocus(count - 1);
+    }
+  }
+
+  return (
+    <header className="topbar">
+      <div className="topbar-inner">
+        <div className="brand">
+          <div className="brand-mark" aria-hidden="true">
+            <GraduationCap size={22} />
+          </div>
+          <div className="brand-text">
+            <h1 className="brand-title">Osmangazi Dil Kursu</h1>
+            <p className="brand-subtitle">
+              15 Soruluk Kısa Testten Karar Ağacı ile Seviye Tahmin Sistemi
+            </p>
+          </div>
+        </div>
+
+        <div className="topbar-badges">
+          <span className="pill pill-accent mono">{studentCount} Öğrenci</span>
+          <span className="pill pill-amber mono">
+            %{exactAccuracyPct.toFixed(1)} Uzun Sınav Uyuşması
+          </span>
+        </div>
+      </div>
+
+      <div className="tablist-wrap">
+        <div
+          role="tablist"
+          aria-label="Osmangazi seviye analiz görünümleri"
+          className="tablist"
+        >
+          {APP_TABS.map((tab, index) => {
+            const Icon = tab.icon;
+            const selected = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                ref={(el) => {
+                  buttonRefs.current[index] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`tab-${tab.key}`}
+                aria-selected={selected}
+                tabIndex={selected ? 0 : -1}
+                className="tab-btn"
+                onClick={() => {
+                  onSelectTab(tab.key);
+                  buttonRefs.current[index]?.scrollIntoView({
+                    block: 'nearest',
+                    inline: 'nearest',
+                  });
+                }}
+                onKeyDown={(e) => handleKeyDown(e, index)}
+              >
+                <Icon size={16} aria-hidden="true" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </header>
+  );
+}
