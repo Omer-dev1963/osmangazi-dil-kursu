@@ -213,21 +213,21 @@ interface ItemIRTParams {
 }
 
 const ITEM_PARAMS: readonly ItemIRTParams[] = [
-  { difficulty: -1.65, discrimination: 1.7 }, // S1 - A1 temel
-  { difficulty: -1.05, discrimination: 3.6 }, // S2 - A1/A2 kritik eşik
-  { difficulty: -0.15, discrimination: 3.9 }, // S3 - A2/B1 kritik eşik
-  { difficulty: -0.98, discrimination: 3.2 }, // S4 - A1/A2 doğrulayıcı
-  { difficulty: -0.82, discrimination: 2.3 }, // S5 - A2 pekiştirici
-  { difficulty: 0.25, discrimination: 2.1 },  // S6 - B1 kelime
-  { difficulty: 0.58, discrimination: 4.1 },  // S7 - B1/B2 kritik eşik
+  { difficulty: -1.65, discrimination: 1.9 }, // S1 - A1 temel
+  { difficulty: -1.03, discrimination: 4.8 }, // S2 - A1/A2 kritik eşik
+  { difficulty: -0.14, discrimination: 5.0 }, // S3 - A2/B1 kritik eşik
+  { difficulty: -1.00, discrimination: 4.2 }, // S4 - A1/A2 doğrulayıcı
+  { difficulty: -0.82, discrimination: 2.6 }, // S5 - A2 pekiştirici
+  { difficulty: 0.25, discrimination: 2.2 },  // S6 - B1 kelime
+  { difficulty: 0.62, discrimination: 5.2 },  // S7 - B1/B2 kritik eşik
   { difficulty: 0.05, discrimination: 0.25 }, // S8 - düşük ayırt edicilik
-  { difficulty: 0.02, discrimination: 2.0 },  // S9 - B1 okuma
-  { difficulty: -0.08, discrimination: 3.7 }, // S10 - A2/B1 kritik eşik
-  { difficulty: 0.68, discrimination: 3.4 },  // S11 - B1/B2 dilbilgisi
+  { difficulty: 0.02, discrimination: 2.1 },  // S9 - B1 okuma
+  { difficulty: -0.10, discrimination: 4.6 }, // S10 - A2/B1 kritik eşik
+  { difficulty: 0.66, discrimination: 4.2 },  // S11 - B1/B2 dilbilgisi
   { difficulty: -0.05, discrimination: 0.2 }, // S12 - düşük ayırt edicilik
-  { difficulty: 0.76, discrimination: 3.2 },  // S13 - B2 okuma çıkarım
-  { difficulty: 1.48, discrimination: 4.3 },  // S14 - B2/C1 kritik eşik
-  { difficulty: 1.32, discrimination: 3.4 },  // S15 - B2/C1 akademik kullanım
+  { difficulty: 0.72, discrimination: 3.8 },  // S13 - B2 okuma çıkarım
+  { difficulty: 1.42, discrimination: 5.4 },  // S14 - B2/C1 kritik eşik
+  { difficulty: 1.36, discrimination: 4.3 },  // S15 - B2/C1 akademik kullanım
 ];
 
 const LEVEL_THETA_RANGES: Record<CEFRLevel, { min: number; max: number; count: number }> = {
