@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import { CEFR_LEVELS, StudentRecord, TrainedPlacementModel } from '../types/placement';
+import { ClassDistributionCard } from './ClassDistributionCard';
 
 interface AgreementPanelProps {
   model: TrainedPlacementModel;
@@ -223,6 +224,8 @@ export function AgreementPanel({ model, onInspectStudent }: AgreementPanelProps)
           )}
         </div>
       </div>
+
+      <ClassDistributionCard model={model} />
     </div>
   );
 }
