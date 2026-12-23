@@ -3,7 +3,7 @@ import { AgreementPanel } from './components/AgreementPanel';
 import { DatasetPanel } from './components/DatasetPanel';
 import { DecisionTreePanel } from './components/DecisionTreePanel';
 import { KpiStrip } from './components/KpiStrip';
-import { PredictionPanel } from './components/PredictionPanel';
+import { PredictionPanel, StudentQuizSubmission } from './components/PredictionPanel';
 import { QuestionsPanel } from './components/QuestionsPanel';
 import { StudentQuizPanel } from './components/StudentQuizPanel';
 import { TabKey, TopBar } from './components/TopBar';
@@ -22,8 +22,11 @@ export default function App() {
   const [isCustomDataset, setIsCustomDataset] = useState(false);
   const [config, setConfig] = useState<TreeConfig>(() => ({ ...DEFAULT_TREE_CONFIG }));
 
-  // Varsayılan olarak müşteri dosyasındaki Örnek 302 (B2) danışman panelinde yüklü başlar
-  const [answers, setAnswers] = useState<BinaryAnswer[]>(() => [
+  // Öğrencinin 15 soruluk sınavdan gelen kilitli yanıtları
+  const [studentSubmission, setStudentSubmission] = useState<StudentQuizSubmission | null>(null);
+
+  // Simülasyon modunda varsayılan olarak müşteri dosyasındaki Örnek 302 (B2) yüklü başlar
+  const [simAnswers, setSimAnswers] = useState<BinaryAnswer[]>(() => [
     ...INSTRUCTOR_SAMPLE_RECORDS[1].answers,
   ]);
   const [referenceStudent, setReferenceStudent] = useState<StudentRecord | null>(
@@ -32,18 +35,29 @@ export default function App() {
   const [highlightedPrediction, setHighlightedPrediction] = useState<PredictionResult | null>(
     null,
   );
+  const [openSimulatorSignal, setOpenSimulatorSignal] = useState(0);
 
   const model = useMemo(() => trainPlacementModel(dataset, config), [dataset, config]);
 
-  const currentPrediction = useMemo(
-    () => predictWithTree(model.root, answers),
-    [model.root, answers],
+  // Veri seti veya ağaç ayarı değiştiğinde öğrencinin kilitli sınav yanıtlarını güncel modelle yeniden puanla
+  const liveStudentSubmission = useMemo<StudentQuizSubmission | null>(() => {
+    if (!studentSubmission) return null;
+    return {
+      answers: studentSubmission.answers,
+      prediction: predictWithTree(model.root, studentSubmission.answers),
+    };
+  }, [studentSubmission, model.root]);
+
+  const simPrediction = useMemo(
+    () => predictWithTree(model.root, simAnswers),
+    [model.root, simAnswers],
   );
 
   function handleInspectStudent(student: StudentRecord) {
-    setAnswers([...student.answers]);
+    setSimAnswers([...student.answers]);
     setReferenceStudent(student);
     setHighlightedPrediction(null);
+    setOpenSimulatorSignal((n) => n + 1);
     setActiveTab('predict');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -54,6 +68,11 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  function handleStartQuizFromAdvisor() {
+    setActiveTab('quiz');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   return (
     <div className="app-shell">
       <TopBar
@@ -61,6 +80,7 @@ export default function App() {
         onSelectTab={setActiveTab}
         studentCount={model.totalStudents}
         exactAccuracyPct={model.evaluation.exactAccuracy * 100}
+        latestQuizLevel={liveStudentSubmission?.prediction.predictedLevel ?? null}
       />
 
       <main className="main-content">
@@ -76,7 +96,8 @@ export default function App() {
             model={model}
             dataset={dataset}
             onCompleteQuiz={(quizBinary, quizPred) => {
-              setAnswers(quizBinary);
+              setStudentSubmission({ answers: quizBinary, prediction: quizPred });
+              setSimAnswers(quizBinary);
               setReferenceStudent(null);
               setHighlightedPrediction(quizPred);
             }}
@@ -98,14 +119,17 @@ export default function App() {
             <PredictionPanel
               model={model}
               dataset={dataset}
-              answers={answers}
+              studentSubmission={liveStudentSubmission}
+              answers={simAnswers}
               referenceStudent={referenceStudent}
+              openSimulatorSignal={openSimulatorSignal}
               onChangeAnswers={(next, ref) => {
-                setAnswers(next);
+                setSimAnswers(next);
                 setReferenceStudent(ref);
                 setHighlightedPrediction(null);
               }}
               onInspectInTree={handleInspectInTree}
+              onStartQuiz={handleStartQuizFromAdvisor}
             />
           )}
         </div>
@@ -139,7 +163,9 @@ export default function App() {
           {activeTab === 'tree' && (
             <DecisionTreePanel
               model={model}
-              activePrediction={highlightedPrediction ?? currentPrediction}
+              activePrediction={
+                highlightedPrediction ?? liveStudentSubmission?.prediction ?? simPrediction
+              }
             />
           )}
         </div>
