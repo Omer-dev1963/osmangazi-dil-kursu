@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { AlertTriangle, ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import { CEFR_LEVELS, StudentRecord, TrainedPlacementModel } from '../types/placement';
 
@@ -7,7 +8,11 @@ interface AgreementPanelProps {
 }
 
 export function AgreementPanel({ model, onInspectStudent }: AgreementPanelProps) {
+  const [showAllMisclassified, setShowAllMisclassified] = useState(false);
   const { evaluation } = model;
+  const visibleMisclassified = showAllMisclassified
+    ? evaluation.misclassified
+    : evaluation.misclassified.slice(0, 6);
   const maxCell = Math.max(
     1,
     ...evaluation.confusionMatrix.flatMap((row) => row),
@@ -174,9 +179,9 @@ export function AgreementPanel({ model, onInspectStudent }: AgreementPanelProps)
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-              {evaluation.misclassified.slice(0, 6).map((item) => (
+              {visibleMisclassified.map((item, idx) => (
                 <div
-                  key={item.student.id}
+                  key={`${item.student.id}-${idx}`}
                   className="path-step"
                   style={{ background: 'var(--bg-canvas)', border: '1px solid var(--border-subtle)' }}
                 >
@@ -203,6 +208,17 @@ export function AgreementPanel({ model, onInspectStudent }: AgreementPanelProps)
                   </button>
                 </div>
               ))}
+              {evaluation.misclassified.length > 6 && (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setShowAllMisclassified((prev) => !prev)}
+                >
+                  {showAllMisclassified
+                    ? 'Daha Az Göster'
+                    : `Tümünü Göster (${evaluation.misclassified.length} kayıt)`}
+                </button>
+              )}
             </div>
           )}
         </div>

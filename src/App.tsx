@@ -132,10 +132,14 @@ export default function App() {
               dataset={dataset}
               isCustomDataset={isCustomDataset}
               config={config}
-              onUpdateConfig={setConfig}
+              onUpdateConfig={(nextConfig) => {
+                setConfig(nextConfig);
+                setHighlightedPrediction(null);
+              }}
               onReplaceDataset={(nextRecords, custom) => {
                 setDataset(nextRecords);
                 setIsCustomDataset(custom);
+                setHighlightedPrediction(null);
               }}
               onInspectStudent={handleInspectStudent}
             />
