@@ -333,7 +333,7 @@ export function DatasetPanel({
             <select
               id="level-filter"
               className="text-input"
-              style={{ inlineSize: '130px' }}
+              style={{ inlineSize: '155px' }}
               value={filterLevel}
               onChange={(e) => setFilterLevel(e.target.value as CEFRLevel | 'ALL')}
             >

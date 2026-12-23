@@ -282,6 +282,14 @@ button {
   transition: color 0.16s ease, background-color 0.16s ease;
 }
 
+@media (max-width: 560px) {
+  .tab-btn {
+    padding: 0.58rem 0.72rem;
+    font-size: 0.83rem;
+    gap: 0.35rem;
+  }
+}
+
 .tab-btn:hover {
   color: var(--text-primary);
   background: rgba(15, 92, 82, 0.04);
@@ -757,13 +765,15 @@ button {
 }
 
 .data-table caption {
-  text-align: start;
-  padding: 0.65rem 0.85rem;
-  font-weight: 600;
-  font-size: 0.82rem;
-  color: var(--text-muted);
-  background: var(--bg-canvas);
-  border-block-end: 1px solid var(--border-subtle);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .data-table th,
