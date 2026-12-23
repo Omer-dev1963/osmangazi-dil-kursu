@@ -2,12 +2,14 @@ import { useRef } from 'react';
 import {
   BarChart3,
   BookOpenCheck,
+  ClipboardCheck,
   Database,
   GitBranch,
   GraduationCap,
-  Sliders,
+  ShieldCheck,
   Sparkles,
 } from 'lucide-react';
+import { CEFRLevel } from '../types/placement';
 
 export type TabKey = 'quiz' | 'predict' | 'agreement' | 'questions' | 'tree' | 'dataset';
 
@@ -19,7 +21,7 @@ interface TabDef {
 
 export const APP_TABS: readonly TabDef[] = [
   { key: 'quiz', label: 'Seviye Testi', icon: Sparkles },
-  { key: 'predict', label: 'Danışman', icon: Sliders },
+  { key: 'predict', label: 'Danışmanlık', icon: ClipboardCheck },
   { key: 'agreement', label: 'Uyuşma', icon: BookOpenCheck },
   { key: 'questions', label: 'Sorular', icon: BarChart3 },
   { key: 'tree', label: 'Karar Ağacı', icon: GitBranch },
@@ -31,6 +33,7 @@ interface TopBarProps {
   onSelectTab: (tab: TabKey) => void;
   studentCount: number;
   exactAccuracyPct: number;
+  latestQuizLevel: CEFRLevel | null;
 }
 
 export function TopBar({
@@ -38,6 +41,7 @@ export function TopBar({
   onSelectTab,
   studentCount,
   exactAccuracyPct,
+  latestQuizLevel,
 }: TopBarProps) {
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -119,19 +123,34 @@ export function TopBar({
           </div>
         </nav>
 
-        <div className="topbar-profile" aria-label="Kurum ve model özeti">
+        <div className="topbar-profile" aria-label="Akademi ve seviye durumu">
           <span className="topbar-divider" aria-hidden="true" />
-          <div className="profile-chip">
-            <span className="profile-avatar" aria-hidden="true">
-              EH
-            </span>
-            <div className="profile-meta">
-              <strong>Esra Hanım</strong>
-              <small>
-                {studentCount} kayıt · %{exactAccuracyPct.toFixed(0)} uyuşma
-              </small>
+          {latestQuizLevel ? (
+            <button
+              type="button"
+              className="status-chip status-chip-btn"
+              onClick={() => onSelectTab('predict')}
+              title="Sınav karneni ve konu eksiklerini gör"
+            >
+              <span className={`cefr-badge cefr-${latestQuizLevel}`}>{latestQuizLevel}</span>
+              <span className="profile-meta">
+                <strong>Seviyen Hazır</strong>
+                <small>Danışmanlık karnesi →</small>
+              </span>
+            </button>
+          ) : (
+            <div className="status-chip">
+              <span className="status-icon" aria-hidden="true">
+                <ShieldCheck size={17} />
+              </span>
+              <div className="profile-meta">
+                <strong>CEFR A1–C1</strong>
+                <small>
+                  {studentCount} kayıt · %{exactAccuracyPct.toFixed(0)} uyuşma
+                </small>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </header>

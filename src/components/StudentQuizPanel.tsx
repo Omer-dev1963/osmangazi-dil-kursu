@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
   Clock3,
   Copy,
   FileText,
@@ -299,7 +300,7 @@ export function StudentQuizPanel({
                 onClick={onOpenCounselorMode}
               >
                 <Sliders size={16} aria-hidden="true" />
-                <span>Danışman Hızlı Giriş</span>
+                <span>Danışmanlık &amp; İstatistikler</span>
               </button>
             </div>
           </div>
@@ -676,9 +677,9 @@ export function StudentQuizPanel({
           </div>
 
           <div className="toolbar">
-            <button type="button" className="btn btn-primary btn-glow" onClick={startQuiz}>
-              <RotateCcw size={15} aria-hidden="true" />
-              <span>Tekrar Çöz</span>
+            <button type="button" className="btn btn-primary btn-glow" onClick={onOpenCounselorMode}>
+              <ClipboardCheck size={16} aria-hidden="true" />
+              <span>Konu Eksiklerim &amp; Karne</span>
             </button>
             <button
               type="button"
@@ -687,6 +688,10 @@ export function StudentQuizPanel({
             >
               <GitBranch size={15} aria-hidden="true" />
               <span>Karar Ağacında Gör</span>
+            </button>
+            <button type="button" className="btn btn-hero-secondary" onClick={startQuiz}>
+              <RotateCcw size={15} aria-hidden="true" />
+              <span>Tekrar Çöz</span>
             </button>
           </div>
         </div>

@@ -10,6 +10,7 @@ export interface QuizQuestion {
   options: readonly [string, string, string, string];
   correctIndex: 0 | 1 | 2 | 3;
   explanationTr: string;
+  gapAdviceTr: string;
 }
 
 /**
@@ -26,6 +27,8 @@ export const QUIZ_QUESTIONS: readonly QuizQuestion[] = [
     options: ['am', 'is', 'are', 'be'],
     correctIndex: 1,
     explanationTr: '"She" tekil üçüncü şahıs olduğu için "is" kullanılır.',
+    gapAdviceTr:
+      'Bu konudan eksiğiniz var: Özne–fiil uyumunda "am / is / are" kullanımını temel cümle kurulumlarıyla hızlıca oturtmalısın.',
   },
   {
     index: 1,
@@ -37,6 +40,8 @@ export const QUIZ_QUESTIONS: readonly QuizQuestion[] = [
     options: ['rains', 'rained', 'is raining', 'rain'],
     correctIndex: 2,
     explanationTr: '"Look!" ve "right now" şu an olan eylemi gösterdiği için "is raining" doğrudur.',
+    gapAdviceTr:
+      'Bu konudan eksiğiniz var: Şu an gerçekleşen olayları anlatan şimdiki zaman (Present Continuous) ve geniş zaman farkını tekrar etmelisin.',
   },
   {
     index: 2,
@@ -48,6 +53,8 @@ export const QUIZ_QUESTIONS: readonly QuizQuestion[] = [
     options: ['for', 'since', 'from', 'during'],
     correctIndex: 1,
     explanationTr: 'Belirli bir başlangıç yılı (2019) ile "since" kullanılır.',
+    gapAdviceTr:
+      'Bu konudan eksiğiniz var: Geçmişte başlayıp süren eylemlerde "since" (başlangıç noktası) ve "for" (süre) ayrımını çalışmalısın.',
   },
   {
     index: 3,
@@ -59,6 +66,8 @@ export const QUIZ_QUESTIONS: readonly QuizQuestion[] = [
     options: ['in', 'at', 'on', 'to'],
     correctIndex: 2,
     explanationTr: 'Gün isimleri ve günün bölümleri (Friday mornings) ile "on" edatı kullanılır.',
+    gapAdviceTr:
+      'Bu konudan eksiğiniz var: Saat, gün ve ay ifadelerinde "in / on / at" zaman edatlarını pratik örneklerle pekiştirmelisin.',
   },
   {
     index: 4,
@@ -70,6 +79,8 @@ export const QUIZ_QUESTIONS: readonly QuizQuestion[] = [
     options: ['go', 'went', 'gone', 'going'],
     correctIndex: 1,
     explanationTr: '"Last weekend" geçmiş zaman gerektirir; "go" fiilinin 2. hâli "went" olur.',
+    gapAdviceTr:
+      'Bu konudan eksiğiniz var: Geçmiş zaman (Simple Past) ve sık kullanılan düzensiz fiillerin ikinci hâllerine odaklanmalısın.',
   },
   {
     index: 5,
@@ -81,6 +92,8 @@ export const QUIZ_QUESTIONS: readonly QuizQuestion[] = [
     options: ['postpone', 'borrow', 'repair', 'insist'],
     correctIndex: 0,
     explanationTr: '"Postpone" ertelemek anlamındadır ve bağlama tam uyar.',
+    gapAdviceTr:
+      'Bu konudan eksiğiniz var: Günlük iş ve okul bağlamında sık geçen fiilleri cümle içindeki ipuçlarıyla eşleştirme pratiği yapmalısın.',
   },
   {
     index: 6,
@@ -92,6 +105,8 @@ export const QUIZ_QUESTIONS: readonly QuizQuestion[] = [
     options: ['will pass', 'passed', 'would have passed', 'passes'],
     correctIndex: 2,
     explanationTr: 'Geçmişteki gerçekleşmemiş koşul (Type 3) için "would have + V3" kullanılır.',
+    gapAdviceTr:
+      'Bu konudan eksiğiniz var: Geçmişe dönük varsayım kuran Type 3 koşul cümlelerinde ("had + V3 → would have + V3") kalıbını pekiştirmelisin.',
   },
   {
     index: 7,
@@ -108,6 +123,8 @@ export const QUIZ_QUESTIONS: readonly QuizQuestion[] = [
     ],
     correctIndex: 0,
     explanationTr: 'Nazik ikrama en doğal kabul yanıtı "Yes, please. That sounds lovely!" olur.',
+    gapAdviceTr:
+      'Bu konudan eksiğiniz var: Günlük konuşma ve nazik ikram/teşekkür diyaloglarında doğal kalıp yanıtları çalışmalısın.',
   },
   {
     index: 8,
@@ -125,6 +142,8 @@ export const QUIZ_QUESTIONS: readonly QuizQuestion[] = [
     ],
     correctIndex: 1,
     explanationTr: 'Metin grup tartışmalarının yalnızca üçüncü katta serbest olduğunu belirtir.',
+    gapAdviceTr:
+      'Bu konudan eksiğiniz var: Kısa duyuru ve paragraflarda "but / only" gibi sınırlandıran ipuçlarını yakalayarak ana fikir çıkarma pratiği yapmalısın.',
   },
   {
     index: 9,
@@ -136,6 +155,8 @@ export const QUIZ_QUESTIONS: readonly QuizQuestion[] = [
     options: ['building', 'built', 'was built', 'to build'],
     correctIndex: 1,
     explanationTr: 'Edilgen kısaltma (which was built -> built) doğru yapıdır.',
+    gapAdviceTr:
+      'Bu konudan eksiğiniz var: Edilgen çatı (Passive Voice) ve kısaltılmış sıfat cümleciklerinde (V3 vs V-ing) kullanımını tekrar etmelisin.',
   },
   {
     index: 10,
@@ -147,6 +168,8 @@ export const QUIZ_QUESTIONS: readonly QuizQuestion[] = [
     options: ['must have', 'should', 'can', 'had to'],
     correctIndex: 0,
     explanationTr: 'Güçlü kanıta dayalı geçmiş çıkarımda "must have + V3" kullanılır.',
+    gapAdviceTr:
+      'Bu konudan eksiğiniz var: Kanıta dayalı tahmin yapan "must have / might have / can\'t have + V3" çıkarım kiplerine çalışmalısın.',
   },
   {
     index: 11,
@@ -158,6 +181,8 @@ export const QUIZ_QUESTIONS: readonly QuizQuestion[] = [
     options: ['summary', 'recipe', 'salary', 'luggage'],
     correctIndex: 0,
     explanationTr: 'Bir makalenin kısa özeti için "summary" kelimesi kullanılır.',
+    gapAdviceTr:
+      'Bu konudan eksiğiniz var: Okuma ve sunum bağlamında sık geçen temel isim gruplarını (kelime dağarcığı) genişletmelisin.',
   },
   {
     index: 12,
@@ -169,6 +194,8 @@ export const QUIZ_QUESTIONS: readonly QuizQuestion[] = [
     options: ['Although', 'Despite', 'However', 'Because'],
     correctIndex: 1,
     explanationTr: '"Despite" ardından tam cümle değil isim öbeği (the tight deadline) alır.',
+    gapAdviceTr:
+      'Bu konudan eksiğiniz var: Zıtlık bağlaçlarında "Although + cümle" ile "Despite + isim öbeği" yapısal farkını pekiştirmelisin.',
   },
   {
     index: 13,
@@ -185,6 +212,8 @@ export const QUIZ_QUESTIONS: readonly QuizQuestion[] = [
     ],
     correctIndex: 1,
     explanationTr: '"Not only" cümle başında olduğunda yardımcı fiil öznenin önüne geçer ("did she finish").',
+    gapAdviceTr:
+      'Bu konudan eksiğiniz var: C1 düzeyindeki "Not only / Never / Seldom" başlangıçlı devrik cümle (Inversion) yapılarını pratik yapmalısın.',
   },
   {
     index: 14,
@@ -197,5 +226,7 @@ export const QUIZ_QUESTIONS: readonly QuizQuestion[] = [
     options: ['nevertheless', 'besides', 'for instance', 'in addition'],
     correctIndex: 0,
     explanationTr: 'Akademik metinde olumlu bulguya karşı temkinli zıtlık kurmak için "nevertheless" en doğru bağlaçtır.',
+    gapAdviceTr:
+      'Bu konudan eksiğiniz var: Akademik metinlerde karşıtlık ve geçiş sağlayan üst düzey bağlaçları ("nevertheless / albeit / consequently") incelemelisin.',
   },
 ] as const;

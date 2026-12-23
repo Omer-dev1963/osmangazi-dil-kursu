@@ -1,15 +1,24 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  AlertCircle,
   Check,
+  CheckCircle2,
+  ClipboardCheck,
   Copy,
   GitBranch,
   ListChecks,
+  Lock,
+  Play,
   RotateCcw,
   Shuffle,
+  Sliders,
   Undo2,
+  Users,
+  XCircle,
   Zap,
 } from 'lucide-react';
 import { CEFR_INFO, INSTRUCTOR_SAMPLE_RECORDS, QUESTIONS } from '../data/osmangaziDataset';
+import { QUIZ_QUESTIONS } from '../data/quizQuestions';
 import { predictWithTree } from '../ml/decisionTree';
 import { walkAdaptiveTree } from '../ml/placementEngine';
 import {
@@ -21,31 +30,60 @@ import {
   TrainedPlacementModel,
 } from '../types/placement';
 
-type InputMode = 'full15' | 'adaptive';
+export interface StudentQuizSubmission {
+  answers: BinaryAnswer[];
+  prediction: PredictionResult;
+}
+
+type AdvisorMode = 'report' | 'sim15' | 'adaptive';
+type ReportFilter = 'all' | 'wrong' | 'correct';
 
 interface PredictionPanelProps {
   model: TrainedPlacementModel;
   dataset: readonly StudentRecord[];
+  studentSubmission: StudentQuizSubmission | null;
   answers: BinaryAnswer[];
   referenceStudent: StudentRecord | null;
+  openSimulatorSignal: number;
   onChangeAnswers: (next: BinaryAnswer[], refStudent: StudentRecord | null) => void;
   onInspectInTree: (prediction: PredictionResult) => void;
+  onStartQuiz: () => void;
 }
 
 export function PredictionPanel({
   model,
   dataset,
+  studentSubmission,
   answers,
   referenceStudent,
+  openSimulatorSignal,
   onChangeAnswers,
   onInspectInTree,
+  onStartQuiz,
 }: PredictionPanelProps) {
-  const [mode, setMode] = useState<InputMode>('full15');
+  const [mode, setMode] = useState<AdvisorMode>('report');
+  const [reportFilter, setReportFilter] = useState<ReportFilter>('all');
   const [adaptiveMap, setAdaptiveMap] = useState<Partial<Record<number, BinaryAnswer>>>({});
   const [adaptiveHistory, setAdaptiveHistory] = useState<number[]>([]);
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
 
-  const fullPrediction = useMemo(
+  // Başka bir sekmeden "Öğrenciyi İncele" ile gelindiyse simülasyon görünümünü aç
+  useEffect(() => {
+    if (openSimulatorSignal > 0) {
+      setMode('sim15');
+    }
+  }, [openSimulatorSignal]);
+
+  const levelCohortStats = useMemo(() => {
+    const counts: Record<CEFRLevel, number> = { A1: 0, A2: 0, B1: 0, B2: 0, C1: 0 };
+    for (const rec of dataset) {
+      counts[rec.longExamLevel] += 1;
+    }
+    const total = dataset.length;
+    return { counts, total };
+  }, [dataset]);
+
+  const simPrediction = useMemo(
     () => predictWithTree(model.root, answers),
     [model.root, answers],
   );
@@ -56,18 +94,35 @@ export function PredictionPanel({
   );
 
   const activePrediction: PredictionResult | null =
-    mode === 'full15' ? fullPrediction : adaptiveWalk.done ? adaptiveWalk.result : null;
+    mode === 'report'
+      ? studentSubmission?.prediction ?? null
+      : mode === 'sim15'
+        ? simPrediction
+        : adaptiveWalk.done
+          ? adaptiveWalk.result
+          : null;
 
   const pathQuestionSet = useMemo(() => {
     const set = new Set<number>();
-    const steps = mode === 'full15' ? fullPrediction.path : adaptiveWalk.done ? adaptiveWalk.result.path : adaptiveWalk.path;
+    const steps =
+      mode === 'report'
+        ? studentSubmission?.prediction.path ?? []
+        : mode === 'sim15'
+          ? simPrediction.path
+          : adaptiveWalk.done
+            ? adaptiveWalk.result.path
+            : adaptiveWalk.path;
     for (const step of steps) {
       set.add(step.questionIndex);
     }
     return set;
-  }, [mode, fullPrediction, adaptiveWalk]);
+  }, [mode, studentSubmission, simPrediction, adaptiveWalk]);
 
-  const correctTotal = answers.reduce<number>((sum, val) => sum + val, 0);
+  const simCorrectTotal = answers.reduce<number>((sum, val) => sum + val, 0);
+  const studentCorrectTotal = studentSubmission
+    ? studentSubmission.answers.reduce<number>((sum, val) => sum + val, 0)
+    : 0;
+  const studentWrongTotal = studentSubmission ? QUIZ_QUESTIONS.length - studentCorrectTotal : 0;
 
   function toggleQuestion(qIndex: number, value: BinaryAnswer) {
     const next = [...answers];
@@ -77,7 +132,7 @@ export function PredictionPanel({
 
   function loadStudentPreset(record: StudentRecord) {
     onChangeAnswers([...record.answers], record);
-    setMode('full15');
+    setMode('sim15');
   }
 
   function loadRandomStudent() {
@@ -118,7 +173,7 @@ export function PredictionPanel({
       .join(' -> ');
 
     const text = [
-      `Osmangazi Dil Kursu — Seviye Tahmin Özeti`,
+      `Osmangazi Dil Kursu — Danışmanlık & Seviye Raporu`,
       `Tahmin Edilen Seviye: ${prediction.predictedLevel} (${info.title})`,
       `Önerilen Sınıf: ${info.recommendedGroup} (${info.weeklyHours})`,
       `Model Güven Oranı: %${(prediction.confidence * 100).toFixed(0)} (${prediction.leafSampleCount} benzer öğrenci)`,
@@ -157,31 +212,99 @@ export function PredictionPanel({
 
   const levelInfo = activePrediction ? CEFR_INFO[activePrediction.predictedLevel] : null;
   const exactRefMatch =
-    referenceStudent && activePrediction
+    mode === 'sim15' && referenceStudent && activePrediction
       ? referenceStudent.longExamLevel === activePrediction.predictedLevel
+      : null;
+
+  const activeLevelCohortCount = activePrediction
+    ? levelCohortStats.counts[activePrediction.predictedLevel]
+    : null;
+  const activeLevelCohortPct =
+    activeLevelCohortCount !== null && levelCohortStats.total > 0
+      ? Math.round((activeLevelCohortCount / levelCohortStats.total) * 100)
       : null;
 
   return (
     <div className="panel-inner">
+      {/* Kursumuzda Seviyelere Göre Öğrenci İstatistik Şeridi */}
+      <section className="card cohort-card" aria-label="Osmangazi Dil Kursu seviye istatistikleri">
+        <div className="card-header" style={{ marginBlockEnd: '0.85rem' }}>
+          <div>
+            <h3 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Users size={18} color="var(--cyan)" aria-hidden="true" />
+              Osmangazi&apos;de Seviyelere Göre Mevcut Öğrenci Dağılımı
+            </h3>
+            <p className="card-subtitle">
+              {activePrediction && activeLevelCohortCount !== null
+                ? `Senin düzeyin olan ${activePrediction.predictedLevel} seviyesinde şu an ${activeLevelCohortCount} öğrencimiz (%${activeLevelCohortPct}) yer alıyor.`
+                : `Kayıtlı ${levelCohortStats.total} öğrencimizin A1–C1 düzeylerine dağılımı — seviyene uygun grup her dönem açılır.`}
+            </p>
+          </div>
+          <span className="pill pill-accent mono">{levelCohortStats.total} Aktif Veri</span>
+        </div>
+
+        <div className="cohort-grid">
+          {CEFR_LEVELS.map((lvl) => {
+            const count = levelCohortStats.counts[lvl];
+            const pct =
+              levelCohortStats.total > 0 ? Math.round((count / levelCohortStats.total) * 100) : 0;
+            const isActive = activePrediction?.predictedLevel === lvl;
+            return (
+              <div key={lvl} className={`cohort-tile ${isActive ? 'is-active' : ''}`}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span className={`cefr-badge cefr-${lvl}`}>{lvl}</span>
+                  {isActive && <span className="pill pill-mint" style={{ fontSize: '0.7rem', padding: '0.12rem 0.45rem' }}>Senin Seviyen</span>}
+                </div>
+                <strong className="mono cohort-count">
+                  {count} <small>öğrenci</small>
+                </strong>
+                <div className="bar-track" aria-hidden="true">
+                  <div className="bar-fill" style={{ width: `${pct}%` }} />
+                </div>
+                <span className="kpi-hint">%{pct} · {CEFR_INFO[lvl].recommendedGroup}</span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       <div className="card">
         <div className="card-header">
           <div>
-            <h2 className="card-title">Danışman Hızlı Seviye Tahmini</h2>
+            <h2 className="card-title">
+              {mode === 'report'
+                ? 'Kişisel Sınav Karnen & Konu Eksik Analizi'
+                : mode === 'sim15'
+                  ? 'Danışman Simülasyonu (Örnek 301 / 302)'
+                  : 'Uyarlanabilir Hızlı Görüşme (3–5 Soru)'}
+            </h2>
             <p className="card-subtitle">
-              60 soruluk uzun sınav yerine 15 soruluk kısa testle — veya yalnızca karar ağacının
-              sorduğu 3–5 kritik soruyla — anında A1–C1 seviye tahmini alın.
+              {mode === 'report'
+                ? '15 soruluk sınavındaki doğru (yeşil) ve yanlış (kırmızı) yanıtların burada kilitli olarak gösterilir; her yanlış soruda konuna özel eksik açıklaması yer alır.'
+                : mode === 'sim15'
+                  ? 'Eğitmen ve danışman testleri için örnek kayıtları (301/302) veya özel yanıt senaryolarını deneyebilirsiniz.'
+                  : 'Karar ağacının yalnızca 3–5 kritik soruyla nasıl seviye tahmin ettiğini canlı deneyimleyin.'}
             </p>
           </div>
 
-          <div className="segmented" role="group" aria-label="Test giriş modu">
+          <div className="segmented" role="group" aria-label="Danışmanlık görünüm modu">
             <button
               type="button"
               className="segmented-btn"
-              aria-pressed={mode === 'full15'}
-              onClick={() => setMode('full15')}
+              aria-pressed={mode === 'report'}
+              onClick={() => setMode('report')}
             >
-              <ListChecks size={16} aria-hidden="true" />
-              <span>15 Soruluk Kısa Test</span>
+              <ClipboardCheck size={15} aria-hidden="true" />
+              <span>Sınav Karnem</span>
+            </button>
+            <button
+              type="button"
+              className="segmented-btn"
+              aria-pressed={mode === 'sim15'}
+              onClick={() => setMode('sim15')}
+            >
+              <Sliders size={15} aria-hidden="true" />
+              <span>Simülasyon</span>
             </button>
             <button
               type="button"
@@ -189,16 +312,170 @@ export function PredictionPanel({
               aria-pressed={mode === 'adaptive'}
               onClick={() => setMode('adaptive')}
             >
-              <Zap size={16} aria-hidden="true" />
-              <span>Uyarlanabilir Mod (3–5 Soru)</span>
+              <Zap size={15} aria-hidden="true" />
+              <span>3–5 Soru</span>
             </button>
           </div>
         </div>
 
         <div className="split-grid">
-          {/* Sol: Soru girişi veya uyarlanabilir adım */}
+          {/* Sol: Kilitli Öğrenci Karnesi veya Simülasyon/Uyarlanabilir Mod */}
           <div>
-            {mode === 'full15' ? (
+            {mode === 'report' ? (
+              !studentSubmission ? (
+                <div className="locked-empty-state">
+                  <span className="locked-empty-icon" aria-hidden="true">
+                    <Lock size={24} />
+                  </span>
+                  <h3>Henüz 15 Soruluk Seviye Testini Tamamlamadın</h3>
+                  <p>
+                    Seviye testini bitirdiğinde doğru yaptığın sorular <strong>yeşil</strong>,
+                    yanlış yaptığın sorular <strong>kırmızı</strong> olarak burada kilitli biçimde
+                    açılacak; her yanlış sorunun altında hangi konuda eksiğin olduğu tek tek
+                    açıklanacak.
+                  </p>
+                  <div className="toolbar" style={{ justifyContent: 'center', marginTop: '0.5rem' }}>
+                    <button type="button" className="btn btn-primary btn-lg btn-glow" onClick={onStartQuiz}>
+                      <Play size={16} aria-hidden="true" />
+                      <span>15 Soruluk Seviye Testine Başla</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-hero-secondary"
+                      onClick={() => setMode('sim15')}
+                    >
+                      <ListChecks size={15} aria-hidden="true" />
+                      <span>Örnek 301 / 302 ile Simülasyonu Gör</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="toolbar" style={{ justifyContent: 'space-between', marginBlockEnd: '0.9rem' }}>
+                    <div className="toolbar">
+                      <span className="pill pill-accent">
+                        <Lock size={13} aria-hidden="true" />
+                        Sınav Yanıtlarına Göre Kilitli
+                      </span>
+                      <span className="pill pill-mint mono">{studentCorrectTotal} Doğru</span>
+                      <span className="pill pill-danger mono">{studentWrongTotal} Eksik Konu</span>
+                    </div>
+
+                    <div className="segmented" role="group" aria-label="Soru filtresi">
+                      <button
+                        type="button"
+                        className="segmented-btn"
+                        aria-pressed={reportFilter === 'all'}
+                        onClick={() => setReportFilter('all')}
+                      >
+                        Tümü (15)
+                      </button>
+                      <button
+                        type="button"
+                        className="segmented-btn"
+                        aria-pressed={reportFilter === 'wrong'}
+                        onClick={() => setReportFilter('wrong')}
+                      >
+                        Eksikler ({studentWrongTotal})
+                      </button>
+                      <button
+                        type="button"
+                        className="segmented-btn"
+                        aria-pressed={reportFilter === 'correct'}
+                        onClick={() => setReportFilter('correct')}
+                      >
+                        Doğrular ({studentCorrectTotal})
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="locked-report-list">
+                    {reportFilter === 'wrong' && studentWrongTotal === 0 && (
+                      <div className="callout callout-accent">
+                        Harika! 15 sorunun tamamını doğru yanıtladın — şu an eksik konun bulunmuyor.
+                      </div>
+                    )}
+                    {reportFilter === 'correct' && studentCorrectTotal === 0 && (
+                      <div className="callout">
+                        Bu denemede henüz doğru yanıt yok; tüm soruların eksik konu önerilerini
+                        &quot;Eksikler&quot; görünümünden inceleyebilirsin.
+                      </div>
+                    )}
+                    {QUIZ_QUESTIONS.map((q) => {
+                      const ans = studentSubmission.answers[q.index];
+                      const isCorrect = ans === 1;
+                      if (reportFilter === 'wrong' && isCorrect) return null;
+                      if (reportFilter === 'correct' && !isCorrect) return null;
+                      const usedInPath = pathQuestionSet.has(q.index);
+
+                      return (
+                        <article
+                          key={q.code}
+                          className={`locked-q-card ${isCorrect ? 'is-ok' : 'is-wrong'} ${usedInPath ? 'is-path' : ''}`}
+                        >
+                          <div className="locked-q-top">
+                            <div className="question-meta">
+                              <div className="question-head">
+                                <span className="question-code">{q.code}</span>
+                                <span className={`cefr-badge cefr-${q.targetLevel}`}>
+                                  {q.targetLevel}
+                                </span>
+                                <span className="pill">{q.skill}</span>
+                                {usedInPath && (
+                                  <span
+                                    className="pill pill-accent"
+                                    style={{ padding: '0.1rem 0.45rem', fontSize: '0.7rem' }}
+                                  >
+                                    Karar yolu
+                                  </span>
+                                )}
+                              </div>
+                              <p className="locked-q-topic">{q.shortTopic}</p>
+                            </div>
+
+                            {/* Kilitli (değiştirilemez) Yeşil / Kırmızı Durum Göstergesi */}
+                            <div
+                              className="locked-status-pair"
+                              aria-label={`${q.code} sonucu: ${isCorrect ? 'Doğru (kilitli)' : 'Yanlış (kilitli)'}`}
+                            >
+                              <span
+                                className={`locked-ind ${isCorrect ? 'ind-ok' : 'ind-dim'}`}
+                                aria-hidden="true"
+                              >
+                                <CheckCircle2 size={14} />
+                                Doğru
+                              </span>
+                              <span
+                                className={`locked-ind ${!isCorrect ? 'ind-wrong' : 'ind-dim'}`}
+                                aria-hidden="true"
+                              >
+                                <XCircle size={14} />
+                                Yanlış
+                              </span>
+                            </div>
+                          </div>
+
+                          {isCorrect ? (
+                            <p className="locked-q-ok-note">
+                              <Check size={14} aria-hidden="true" />
+                              <span>
+                                Bu kazanımda sağlamsın — <strong>{q.skill}</strong> alanındaki{' '}
+                                {q.shortTopic} sorusunu doğru yanıtladın.
+                              </span>
+                            </p>
+                          ) : (
+                            <div className="locked-q-gap-box">
+                              <AlertCircle size={15} aria-hidden="true" />
+                              <span>{q.gapAdviceTr}</span>
+                            </div>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                </>
+              )
+            ) : mode === 'sim15' ? (
               <>
                 <div className="toolbar" style={{ marginBlockEnd: '0.85rem' }}>
                   <button
@@ -233,7 +510,7 @@ export function PredictionPanel({
                     <span>Sıfırla</span>
                   </button>
                   <span className="pill mono" style={{ marginInlineStart: 'auto' }}>
-                    Doğru: {correctTotal} / 15
+                    Doğru: {simCorrectTotal} / 15
                   </span>
                 </div>
 
@@ -253,7 +530,10 @@ export function PredictionPanel({
                               {q.targetLevel}
                             </span>
                             {usedInPath && (
-                              <span className="pill pill-accent" style={{ padding: '0.1rem 0.45rem', fontSize: '0.7rem' }}>
+                              <span
+                                className="pill pill-accent"
+                                style={{ padding: '0.1rem 0.45rem', fontSize: '0.7rem' }}
+                              >
                                 Karar yolu
                               </span>
                             )}
@@ -370,11 +650,11 @@ export function PredictionPanel({
             )}
           </div>
 
-          {/* Sağ: Canlı Tahmin Sonucu */}
-          <aside className="card" style={{ background: 'var(--bg-canvas)', padding: '1.1rem' }}>
+          {/* Sağ: Canlı Tahmin & Sınıf Önerisi Özeti */}
+          <aside className="card" style={{ background: 'var(--bg-canvas)', padding: '1.15rem' }}>
             {activePrediction && levelInfo ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div className="prediction-hero" style={{ background: 'var(--bg-surface)' }}>
+                <div className="prediction-hero">
                   <span className={`cefr-badge cefr-badge-lg cefr-${activePrediction.predictedLevel}`}>
                     {activePrediction.predictedLevel}
                   </span>
@@ -386,7 +666,13 @@ export function PredictionPanel({
                   </div>
                 </div>
 
-                {referenceStudent && (
+                {activePrediction.guardrailNote && (
+                  <div className="callout" style={{ padding: '0.68rem 0.85rem', fontSize: '0.82rem' }}>
+                    <strong>Tutarlılık Kalibrasyonu:</strong> {activePrediction.guardrailNote}
+                  </div>
+                )}
+
+                {mode === 'sim15' && referenceStudent && (
                   <div
                     className={`callout ${exactRefMatch ? 'callout-accent' : ''}`}
                     style={{ padding: '0.65rem 0.85rem' }}
@@ -466,7 +752,7 @@ export function PredictionPanel({
                               — {q.topic}
                             </span>
                             <span
-                              className={`pill ${step.answer === 1 ? 'pill-accent' : 'pill-amber'}`}
+                              className={`pill ${step.answer === 1 ? 'pill-mint' : 'pill-danger'}`}
                             >
                               {step.answer === 1 ? 'Doğru (1)' : 'Yanlış (0)'}
                             </span>
@@ -504,7 +790,7 @@ export function PredictionPanel({
                     ) : (
                       <>
                         <Copy size={15} aria-hidden="true" />
-                        <span>Danışman Özeti Kopyala</span>
+                        <span>Raporu Kopyala</span>
                       </>
                     )}
                   </button>
@@ -512,11 +798,15 @@ export function PredictionPanel({
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                <h3 style={{ fontSize: '1.05rem' }}>Canlı Karar İlerlemesi</h3>
+                <h3 style={{ fontSize: '1.05rem' }}>
+                  {mode === 'report' ? 'Danışmanlık Raporun Bekleniyor' : 'Canlı Karar İlerlemesi'}
+                </h3>
                 <p className="card-subtitle" style={{ margin: 0 }}>
-                  Soldaki soruları yanıtladıkça karar ağacı olasılıkları daraltır.
+                  {mode === 'report'
+                    ? '15 soruluk seviye testini tamamladığın anda önerilen sınıfın, model güven dağılımı ve karar yolu burada otomatik açılır.'
+                    : 'Soldaki soruları yanıtladıkça karar ağacı olasılıkları daraltır.'}
                 </p>
-                {!adaptiveWalk.done && adaptiveWalk.path.length > 0 ? (
+                {mode === 'adaptive' && !adaptiveWalk.done && adaptiveWalk.path.length > 0 ? (
                   <ol className="path-list">
                     {adaptiveWalk.path.map((step, idx) => (
                       <li key={step.nodeId} className="path-step">
@@ -534,12 +824,22 @@ export function PredictionPanel({
                   </ol>
                 ) : (
                   <div className="callout">
-                    İlk soru (
-                    <strong className="mono">
-                      {!adaptiveWalk.done ? QUESTIONS[adaptiveWalk.nextQuestionIndex].code : '—'}
-                    </strong>
-                    ) karar ağacının kök düğümüdür ve öğrencileri iki ana gruba en keskin biçimde
-                    ayırır.
+                    {mode === 'report' ? (
+                      <>
+                        İstersen üstten <strong>Simülasyon</strong> moduna geçip müşteri dosyasındaki{' '}
+                        <strong className="mono">301 (A2)</strong> ve{' '}
+                        <strong className="mono">302 (B2)</strong> kayıtlarını da inceleyebilirsin.
+                      </>
+                    ) : (
+                      <>
+                        İlk soru (
+                        <strong className="mono">
+                          {!adaptiveWalk.done ? QUESTIONS[adaptiveWalk.nextQuestionIndex].code : '—'}
+                        </strong>
+                        ) karar ağacının kök düğümüdür ve öğrencileri iki ana gruba en keskin
+                        biçimde ayırır.
+                      </>
+                    )}
                   </div>
                 )}
               </div>
