@@ -43,7 +43,7 @@ export function PredictionPanel({
   const [mode, setMode] = useState<InputMode>('full15');
   const [adaptiveMap, setAdaptiveMap] = useState<Partial<Record<number, BinaryAnswer>>>({});
   const [adaptiveHistory, setAdaptiveHistory] = useState<number[]>([]);
-  const [copied, setCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
 
   const fullPrediction = useMemo(
     () => predictWithTree(model.root, answers),
@@ -125,13 +125,34 @@ export function PredictionPanel({
       `Karar Yolu (${prediction.questionsUsedCount} soru): ${trace}`,
     ].join('\n');
 
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
+    let ok = false;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      } catch {
+        ok = false;
+      }
     }
+
+    if (!ok) {
+      try {
+        const helper = document.createElement('textarea');
+        helper.value = text;
+        helper.setAttribute('readonly', '');
+        helper.style.position = 'fixed';
+        helper.style.opacity = '0';
+        document.body.appendChild(helper);
+        helper.select();
+        ok = document.execCommand('copy');
+        document.body.removeChild(helper);
+      } catch {
+        ok = false;
+      }
+    }
+
+    setCopyStatus(ok ? 'copied' : 'failed');
+    setTimeout(() => setCopyStatus('idle'), 2400);
   }
 
   const levelInfo = activePrediction ? CEFR_INFO[activePrediction.predictedLevel] : null;
@@ -427,24 +448,33 @@ export function PredictionPanel({
                     Neden {activePrediction.predictedLevel}? (Karar Yolu ·{' '}
                     {activePrediction.questionsUsedCount} soru)
                   </h4>
-                  <ol className="path-list">
-                    {activePrediction.path.map((step, idx) => {
-                      const q = QUESTIONS[step.questionIndex];
-                      return (
-                        <li key={step.nodeId} className="path-step">
-                          <span>
-                            <strong className="mono">
-                              {idx + 1}. {q.code}
-                            </strong>{' '}
-                            — {q.topic}
-                          </span>
-                          <span className={`pill ${step.answer === 1 ? 'pill-accent' : 'pill-amber'}`}>
-                            {step.answer === 1 ? 'Doğru (1)' : 'Yanlış (0)'}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ol>
+                  {activePrediction.path.length === 0 ? (
+                    <div className="callout">
+                      Veri setindeki eğitim örnekleri tek bir sınıfta toplandığı için ek soru
+                      bölünmesi gerekmedi.
+                    </div>
+                  ) : (
+                    <ol className="path-list">
+                      {activePrediction.path.map((step, idx) => {
+                        const q = QUESTIONS[step.questionIndex];
+                        return (
+                          <li key={step.nodeId} className="path-step">
+                            <span>
+                              <strong className="mono">
+                                {idx + 1}. {q.code}
+                              </strong>{' '}
+                              — {q.topic}
+                            </span>
+                            <span
+                              className={`pill ${step.answer === 1 ? 'pill-accent' : 'pill-amber'}`}
+                            >
+                              {step.answer === 1 ? 'Doğru (1)' : 'Yanlış (0)'}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  )}
                 </div>
 
                 <div className="toolbar">
@@ -461,10 +491,15 @@ export function PredictionPanel({
                     className="btn btn-sm"
                     onClick={() => copyCounselorSummary(activePrediction)}
                   >
-                    {copied ? (
+                    {copyStatus === 'copied' ? (
                       <>
                         <Check size={15} aria-hidden="true" />
                         <span>Kopyalandı</span>
+                      </>
+                    ) : copyStatus === 'failed' ? (
+                      <>
+                        <Copy size={15} aria-hidden="true" />
+                        <span>Kopyalama Engellendi</span>
                       </>
                     ) : (
                       <>

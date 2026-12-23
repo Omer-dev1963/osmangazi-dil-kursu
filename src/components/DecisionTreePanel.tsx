@@ -249,7 +249,16 @@ export function DecisionTreePanel({ model, activePrediction }: DecisionTreePanel
                     key={node.id}
                     transform={`translate(${x}, ${y})`}
                     style={{ cursor: 'pointer' }}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Karar düğümü ${q.code}, derinlik ${node.depth}, ${node.sampleCount} öğrenci, Gini ${node.gini.toFixed(2)}`}
                     onClick={() => setSelectedNodeId(node.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedNodeId(node.id);
+                      }
+                    }}
                   >
                     <rect
                       x="-54"
@@ -292,7 +301,16 @@ export function DecisionTreePanel({ model, activePrediction }: DecisionTreePanel
                   key={node.id}
                   transform={`translate(${x}, ${y})`}
                   style={{ cursor: 'pointer' }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Yaprak düğüm tahmin ${node.predictedLevel}, güven yüzde ${Math.round(node.confidence * 100)}, ${node.sampleCount} öğrenci`}
                   onClick={() => setSelectedNodeId(node.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedNodeId(node.id);
+                    }
+                  }}
                 >
                   <rect
                     x="-46"

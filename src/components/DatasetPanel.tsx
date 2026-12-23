@@ -7,6 +7,7 @@ import {
   Upload,
 } from 'lucide-react';
 import {
+  MAX_CSV_BYTES,
   MIN_RETRAIN_RECORDS,
   parseStudentCsv,
   serializeDatasetToCsv,
@@ -71,11 +72,21 @@ export function DatasetPanel({
   function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
+    if (file.size > MAX_CSV_BYTES) {
+      setParseErrors(['Seçilen dosya güvenlik sınırı olan 1 MB değerini aşıyor.']);
+      setParseNotice('Dosya boyutu çok büyük olduğu için okunmadan reddedildi.');
+      event.target.value = '';
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const content = typeof reader.result === 'string' ? reader.result : '';
       setCsvText(content);
       applyCsvContent(content);
+    };
+    reader.onerror = () => {
+      setParseErrors(['Dosya okunurken tarayıcı hatası oluştu.']);
+      setParseNotice(null);
     };
     reader.readAsText(file, 'utf-8');
     event.target.value = '';
@@ -92,7 +103,7 @@ export function DatasetPanel({
         ? 'osmangazi-seviye-kompakt.csv'
         : 'osmangazi-seviye-standart.csv';
     link.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   return (
@@ -368,10 +379,10 @@ export function DatasetPanel({
               </tr>
             </thead>
             <tbody>
-              {filteredRecords.slice(0, 60).map((rec) => {
+              {filteredRecords.slice(0, 60).map((rec, idx) => {
                 const totalRight = rec.answers.reduce<number>((s, v) => s + v, 0);
                 return (
-                  <tr key={rec.id}>
+                  <tr key={`${rec.id}-${idx}`}>
                     <th scope="row" className="mono">
                       #{rec.id}{' '}
                       {rec.isInstructorSample && (
