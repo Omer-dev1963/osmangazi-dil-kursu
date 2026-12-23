@@ -89,9 +89,9 @@ Depo doğrudan **Vercel**'e bağlandığında Vite projesi olarak otomatik algı
 
 - [x] **Gizli anahtar yok:** Projede hiçbir API anahtarı, token veya `.env` sırrı kullanılmaz ve depoda yer almaz.
 - [x] **KVKK ve veri gizliliği:** Öğrenci test yanıtları ve yüklenen CSV dosyaları yalnızca kullanıcının tarayıcı belleğinde işlenir; hiçbir dış sunucuya aktarılmaz. Veri setinde gerçek ad-soyad yerine anonim öğrenci numaraları (`301`–`560`) kullanılır.
-- [x] **Girdi doğrulama ve DoS koruması (`src/data/csvParser.ts`):** CSV yüklemelerinde maksimum `1 MB` boyut ve `5.000` satır sınırı uygulanır; yanıtlar yalnızca `0`/`1`, seviyeler yalnızca `A1`–`C1` olarak doğrulanır.
-- [x] **CSV formül enjeksiyonu koruması:** Dışa aktarılan CSV dosyalarında `=`, `+`, `-`, `@` ile başlayan hücreler kaçış karakteriyle güvenli hâle getirilir.
-- [x] **HTTP güvenlik başlıkları (`vercel.json`):** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` ve `Permissions-Policy` başlıkları tanımlıdır.
+- [x] **Girdi doğrulama ve DoS koruması (`src/data/csvParser.ts`, `DatasetPanel.tsx`):** CSV yüklemelerinde dosya henüz belleğe okunmadan `1 MB` boyut kontrolü uygulanır; en fazla `5.000` satır işlenir, RFC-4180 tırnaklı ve sekme ayraçlı CSV'ler güvenle ayrıştırılır; yanıtlar yalnızca `0`/`1`, seviyeler yalnızca `A1`–`C1` olarak doğrulanır.
+- [x] **CSV formül enjeksiyonu koruması:** Dışa aktarılan CSV dosyalarında `=`, `+`, `-`, `@` ile başlayan hücreler kaçış karakteriyle ve virgül/tırnak içeren değerler RFC-4180 alıntılamasıyla güvenli hâle getirilir.
+- [x] **HTTP güvenlik başlıkları (`vercel.json`):** Sıkı `Content-Security-Policy` (CSP), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` ve `Permissions-Policy` başlıkları tanımlıdır.
 - [x] **XSS koruması:** `dangerouslySetInnerHTML` veya güvensiz DOM enjeksiyonu kullanılmaz; tüm çıktılar React'ın yerleşik metin kaçışından geçer.
 
 ### Yapay Zekâ Kullanımı ve Etik Bildirimi

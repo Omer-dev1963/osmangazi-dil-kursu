@@ -19,12 +19,13 @@ function sanitizeId(raw: string): string {
     .slice(0, 40);
 }
 
-function escapeCsvFormula(value: string): string {
-  const trimmed = value.trim();
-  if (/^[=+\-@\t\r]/.test(trimmed)) {
-    return `'${trimmed}`;
+function escapeCsvCell(value: string): string {
+  const cleaned = value.replace(/[\r\n]+/g, ' ').trim();
+  const formulaSafe = /^[=+\-@\t]/.test(cleaned) ? `'${cleaned}` : cleaned;
+  if (/[",;]/.test(formulaSafe)) {
+    return `"${formulaSafe.replace(/"/g, '""')}"`;
   }
-  return trimmed;
+  return formulaSafe;
 }
 
 function parseAnswerToken(token: string): BinaryAnswer | null {
@@ -46,14 +47,58 @@ function isHeaderLine(line: string): boolean {
 }
 
 /**
- * Hem standart 17 sütunlu CSV'yi (`ogrenci,s1,...,s15,seviye` veya `;` ayraçlı Excel CSV)
+ * RFC-4180 uyumlu tek satır CSV/TSV ayrıştırıcı (çift tırnak içi virgül/kaçış destekli).
+ */
+function splitDelimitedLine(line: string, delimiter: string): string[] {
+  const fields: string[] = [];
+  let current = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (line[i + 1] === '"') {
+          current += '"';
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        current += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === delimiter) {
+      fields.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  fields.push(current.trim());
+  return fields;
+}
+
+function detectDelimiter(line: string): string {
+  if (line.includes('\t')) return '\t';
+  if (line.includes(';') && !line.includes(',')) return ';';
+  return ',';
+}
+
+function getUtf8ByteLength(text: string): number {
+  return new TextEncoder().encode(text).length;
+}
+
+/**
+ * Hem standart 17 sütunlu CSV/TSV'yi (`ogrenci,s1,...,s15,seviye`, `;` veya `\t` ayraçlı Excel/Sheets)
  * hem de müşteri dosyasındaki kompakt formatı (`301, 1 1 0 ... 0, A2`) güvenli biçimde ayrıştırır.
  */
 export function parseStudentCsv(rawText: string): CsvParseResult {
   const errors: string[] = [];
   const records: StudentRecord[] = [];
 
-  if (rawText.length > MAX_CSV_BYTES) {
+  if (getUtf8ByteLength(rawText) > MAX_CSV_BYTES) {
     return {
       records: [],
       errors: ['Dosya boyutu güvenlik sınırı olan 1 MB değerini aşıyor.'],
@@ -90,8 +135,8 @@ export function parseStudentCsv(rawText: string): CsvParseResult {
   for (let i = startIndex; i < limit; i++) {
     const lineNum = i + 1;
     const line = lines[i];
-    const delimiter = line.includes(';') && !line.includes(',') ? ';' : ',';
-    const parts = line.split(delimiter).map((part) => part.trim());
+    const delimiter = detectDelimiter(line);
+    const parts = splitDelimitedLine(line, delimiter);
 
     let id = '';
     let levelRaw = '';
@@ -103,7 +148,7 @@ export function parseStudentCsv(rawText: string): CsvParseResult {
       answerTokens = parts[1].split(/\s+/).filter(Boolean);
       levelRaw = parts[2].toUpperCase();
     } else if (parts.length === 17) {
-      // Standart 17 sütunlu CSV: 301,1,1,0,...,0,A2
+      // Standart 17 sütunlu CSV/TSV: 301,1,1,0,...,0,A2
       id = sanitizeId(parts[0]);
       answerTokens = parts.slice(1, 16);
       levelRaw = parts[16].toUpperCase();
@@ -120,7 +165,9 @@ export function parseStudentCsv(rawText: string): CsvParseResult {
     }
 
     if (answerTokens.length !== 15) {
-      errors.push(`Satır ${lineNum}: Tam olarak 15 soru yanıtı (0/1) bekleniyor, ${answerTokens.length} bulundu.`);
+      errors.push(
+        `Satır ${lineNum}: Tam olarak 15 soru yanıtı (0/1) bekleniyor, ${answerTokens.length} bulundu.`,
+      );
       continue;
     }
 
@@ -141,7 +188,9 @@ export function parseStudentCsv(rawText: string): CsvParseResult {
     }
 
     if (!VALID_LEVELS.has(levelRaw)) {
-      errors.push(`Satır ${lineNum}: Geçersiz seviye "${levelRaw}" (yalnızca A1, A2, B1, B2, C1).`);
+      errors.push(
+        `Satır ${lineNum}: Geçersiz seviye "${levelRaw}" (yalnızca A1, A2, B1, B2, C1).`,
+      );
       continue;
     }
 
@@ -162,7 +211,7 @@ export function serializeDatasetToCsv(
   if (format === 'compact') {
     const header = 'ogrenci, s1..s15 (dogru=1), uzun_sinav_seviye';
     const rows = records.map(
-      (rec) => `${escapeCsvFormula(rec.id)}, ${rec.answers.join(' ')}, ${rec.longExamLevel}`,
+      (rec) => `${escapeCsvCell(rec.id)}, ${rec.answers.join(' ')}, ${rec.longExamLevel}`,
     );
     return [header, ...rows].join('\n');
   }
@@ -170,7 +219,7 @@ export function serializeDatasetToCsv(
   const qHeaders = Array.from({ length: 15 }, (_, idx) => `s${idx + 1}`).join(',');
   const header = `ogrenci,${qHeaders},uzun_sinav_seviye`;
   const rows = records.map(
-    (rec) => `${escapeCsvFormula(rec.id)},${rec.answers.join(',')},${rec.longExamLevel}`,
+    (rec) => `${escapeCsvCell(rec.id)},${rec.answers.join(',')},${rec.longExamLevel}`,
   );
   return [header, ...rows].join('\n');
 }

@@ -61,4 +61,32 @@ describe('CSV Parser & Serializer', () => {
     );
     expect(malicious).toContain("'=CMD()");
   });
+
+  it('supports RFC-4180 quoted fields, TSV paste from Excel/Sheets, and comma escaping on export', () => {
+    const quoted = [
+      '"ogrenci","s1..s15","uzun_sinav_seviye"',
+      '"301, A","1 1 0 1 1 0 0 1 0 0 0 1 0 0 0","A2"',
+    ].join('\n');
+
+    const parsedQuoted = parseStudentCsv(quoted);
+    expect(parsedQuoted.errors).toHaveLength(0);
+    expect(parsedQuoted.records).toHaveLength(1);
+    expect(parsedQuoted.records[0].id).toBe('301, A');
+    expect(parsedQuoted.records[0].longExamLevel).toBe('A2');
+
+    const exported = serializeDatasetToCsv(parsedQuoted.records, 'compact');
+    expect(exported).toContain('"301, A"');
+    const reParsed = parseStudentCsv(exported);
+    expect(reParsed.errors).toHaveLength(0);
+    expect(reParsed.records[0].id).toBe('301, A');
+
+    const tsv = [
+      'ogrenci\ts1\ts2\ts3\ts4\ts5\ts6\ts7\ts8\ts9\ts10\ts11\ts12\ts13\ts14\ts15\tuzun_sinav_seviye',
+      '610\t1\t1\t1\t1\t1\t1\t1\t1\t1\t1\t1\t1\t1\t1\t1\tC1',
+    ].join('\n');
+    const parsedTsv = parseStudentCsv(tsv);
+    expect(parsedTsv.errors).toHaveLength(0);
+    expect(parsedTsv.records).toHaveLength(1);
+    expect(parsedTsv.records[0].longExamLevel).toBe('C1');
+  });
 });

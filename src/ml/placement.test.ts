@@ -85,4 +85,32 @@ describe('CART Decision Tree & Osmangazi Placement Engine', () => {
     expect(last.questionCount).toBe(15);
     expect(last.exactAccuracy).toBeGreaterThan(first.exactAccuracy);
   });
+
+  it('handles edge-case single-class and imbalanced small datasets without crashing', () => {
+    const singleClass = Array.from({ length: 15 }, (_, idx) => ({
+      id: `S-${idx + 1}`,
+      answers: INSTRUCTOR_SAMPLE_RECORDS[0].answers,
+      longExamLevel: 'A2' as const,
+    }));
+
+    const singleModel = trainPlacementModel(singleClass, DEFAULT_TREE_CONFIG);
+    expect(singleModel.root.kind).toBe('leaf');
+    expect(singleModel.evaluation.exactAccuracy).toBe(1);
+
+    const pred = predictWithTree(singleModel.root, INSTRUCTOR_SAMPLE_RECORDS[0].answers);
+    expect(pred.predictedLevel).toBe('A2');
+    expect(pred.path).toHaveLength(0);
+
+    const imbalanced = [
+      ...singleClass.slice(0, 14),
+      {
+        id: 'C1-only',
+        answers: INSTRUCTOR_SAMPLE_RECORDS[1].answers,
+        longExamLevel: 'C1' as const,
+      },
+    ];
+    const imbModel = trainPlacementModel(imbalanced, DEFAULT_TREE_CONFIG);
+    expect(imbModel.totalStudents).toBe(15);
+    expect(imbModel.evaluation.testSize).toBeGreaterThan(0);
+  });
 });
