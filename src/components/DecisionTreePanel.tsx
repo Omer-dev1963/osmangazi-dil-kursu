@@ -208,7 +208,7 @@ export function DecisionTreePanel({ model, activePrediction }: DecisionTreePanel
                   <path
                     d={d}
                     fill="none"
-                    stroke={isHighlighted ? '#0f5c52' : '#c9c0b0'}
+                    stroke={isHighlighted ? '#4f46e5' : '#cbd5e1'}
                     strokeWidth={isHighlighted ? 3.2 : 1.75}
                   />
                   <rect
@@ -266,8 +266,8 @@ export function DecisionTreePanel({ model, activePrediction }: DecisionTreePanel
                       width="108"
                       height="52"
                       rx="11"
-                      fill={isOnActivePath ? '#e4f2ef' : '#ffffff'}
-                      stroke={isSelected ? '#b85d19' : isOnActivePath ? '#0f5c52' : '#c9c0b0'}
+                      fill={isOnActivePath ? '#eef2ff' : '#ffffff'}
+                      stroke={isSelected ? '#f97316' : isOnActivePath ? '#4f46e5' : '#cbd5e1'}
                       strokeWidth={isSelected ? 3 : isOnActivePath ? 2.4 : 1.4}
                     />
                     <text
@@ -319,7 +319,7 @@ export function DecisionTreePanel({ model, activePrediction }: DecisionTreePanel
                     height="50"
                     rx="14"
                     fill={palette.bg}
-                    stroke={isSelected ? '#b85d19' : isOnActivePath ? '#0f5c52' : palette.stroke}
+                    stroke={isSelected ? '#f97316' : isOnActivePath ? '#4f46e5' : palette.stroke}
                     strokeWidth={isSelected ? 3 : isOnActivePath ? 2.8 : 1.5}
                   />
                   <text

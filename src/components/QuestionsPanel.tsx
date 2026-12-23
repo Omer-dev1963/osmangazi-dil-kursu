@@ -108,7 +108,7 @@ export function QuestionsPanel({ model }: QuestionsPanelProps) {
                 strokeWidth="2.5"
                 strokeDasharray="6 4"
               />
-              <path d={exactLine} fill="none" stroke="#0f5c52" strokeWidth="3" />
+              <path d={exactLine} fill="none" stroke="#4f46e5" strokeWidth="3.2" />
 
               {questionCountCurve.map((pt) => {
                 const x = toX(pt.questionCount);
@@ -117,7 +117,7 @@ export function QuestionsPanel({ model }: QuestionsPanelProps) {
                 return (
                   <g key={pt.questionCount}>
                     <circle cx={x} cy={yNear} r="3.5" fill="#b85d19" />
-                    <circle cx={x} cy={yExact} r="4.5" fill="#0f5c52" stroke="#ffffff" strokeWidth="1.5" />
+                    <circle cx={x} cy={yExact} r="4.5" fill="#4f46e5" stroke="#ffffff" strokeWidth="1.5" />
                     <text
                       x={x}
                       y={svgH - 12}
@@ -290,7 +290,7 @@ export function QuestionsPanel({ model }: QuestionsPanelProps) {
                         <td
                           key={lvl}
                           className="matrix-cell"
-                          style={{ background: `rgba(15, 92, 82, ${alpha.toFixed(2)})` }}
+                          style={{ background: `rgba(79, 70, 229, ${alpha.toFixed(2)})` }}
                         >
                           %{Math.round(rate * 100)}
                         </td>
