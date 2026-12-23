@@ -185,7 +185,7 @@ export function AgreementPanel({ model, onInspectStudent }: AgreementPanelProps)
                   className="path-step"
                   style={{ background: 'var(--bg-canvas)', border: '1px solid var(--border-subtle)' }}
                 >
-                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.35rem', flex: '1 1 220px' }}>
                     <AlertTriangle size={15} color="var(--amber)" aria-hidden="true" />
                     <strong className="mono">#{item.student.id}</strong>
                     <span className={`cefr-badge cefr-${item.student.longExamLevel}`}>
