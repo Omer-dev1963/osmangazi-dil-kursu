@@ -5,10 +5,11 @@ import {
   Database,
   GitBranch,
   GraduationCap,
+  Sliders,
   Sparkles,
 } from 'lucide-react';
 
-export type TabKey = 'predict' | 'agreement' | 'questions' | 'tree' | 'dataset';
+export type TabKey = 'quiz' | 'predict' | 'agreement' | 'questions' | 'tree' | 'dataset';
 
 interface TabDef {
   key: TabKey;
@@ -17,7 +18,8 @@ interface TabDef {
 }
 
 export const APP_TABS: readonly TabDef[] = [
-  { key: 'predict', label: 'Seviye Tahmini', icon: Sparkles },
+  { key: 'quiz', label: 'Kendini Test Et', icon: Sparkles },
+  { key: 'predict', label: 'Danışman Paneli', icon: Sliders },
   { key: 'agreement', label: 'Uzun Sınav Uyuşması', icon: BookOpenCheck },
   { key: 'questions', label: 'Ayırt Edici Sorular', icon: BarChart3 },
   { key: 'tree', label: 'Karar Ağacı', icon: GitBranch },
@@ -76,13 +78,13 @@ export function TopBar({
           <div className="brand-text">
             <h1 className="brand-title">Osmangazi Dil Kursu</h1>
             <p className="brand-subtitle">
-              15 Soruluk Kısa Testten Karar Ağacı ile Seviye Tahmin Sistemi
+              15 Soruluk Akıllı Seviye Testi · Karar Ağacı (Decision Tree) Destekli
             </p>
           </div>
         </div>
 
         <div className="topbar-badges">
-          <span className="pill pill-accent mono">{studentCount} Öğrenci</span>
+          <span className="pill pill-accent mono">{studentCount} Öğrenci Verisi</span>
           <span className="pill pill-amber mono">
             %{exactAccuracyPct.toFixed(1)} Uzun Sınav Uyuşması
           </span>
@@ -92,7 +94,7 @@ export function TopBar({
       <div className="tablist-wrap">
         <div
           role="tablist"
-          aria-label="Osmangazi seviye analiz görünümleri"
+          aria-label="Osmangazi seviye testi ve analiz görünümleri"
           className="tablist"
         >
           {APP_TABS.map((tab, index) => {

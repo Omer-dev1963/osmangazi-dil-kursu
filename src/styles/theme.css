@@ -894,3 +894,364 @@ button {
   justify-content: space-between;
   gap: 0.5rem;
 }
+
+/* =========================================================
+   Student Exam Experience & Post-Exam Dopamine Rewards
+   ========================================================= */
+
+.hero-welcome {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: clamp(1.35rem, 3.5vw, 2.3rem);
+  background:
+    radial-gradient(circle at 88% 18%, rgba(251, 191, 36, 0.24), transparent 40%),
+    radial-gradient(circle at 12% 90%, rgba(16, 185, 129, 0.25), transparent 45%),
+    linear-gradient(135deg, #0b4a42 0%, #0f6b5e 58%, #13806f 100%);
+  color: #ffffff;
+  box-shadow: 0 14px 36px rgba(11, 74, 66, 0.18);
+}
+
+.hero-welcome h2 {
+  color: #ffffff;
+  font-size: clamp(1.45rem, 3.4vw, 2.15rem);
+  letter-spacing: -0.02em;
+}
+
+.hero-welcome p {
+  color: rgba(255, 255, 255, 0.9);
+  max-inline-size: 62ch;
+}
+
+.hero-stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-block: 1rem 1.35rem;
+}
+
+.hero-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.38rem 0.78rem;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+/* Chunky Tactile 3D Push Buttons (Duolingo feel) */
+.btn-chunky {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.82rem 1.4rem;
+  border-radius: 14px;
+  border: 2px solid #f59e0b;
+  border-block-end-width: 5px;
+  background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+  color: #1c1917;
+  font-weight: 800;
+  font-size: 0.98rem;
+  letter-spacing: -0.01em;
+  box-shadow: 0 6px 16px rgba(245, 158, 11, 0.28);
+  transition: transform 0.1s ease, filter 0.15s ease, border-block-end-width 0.1s ease;
+}
+
+.btn-chunky:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.btn-chunky:active:not(:disabled) {
+  transform: translateY(3px);
+  border-block-end-width: 2px;
+}
+
+.btn-chunky-teal {
+  border-color: #064e3b;
+  background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(5, 150, 105, 0.25);
+}
+
+.btn-chunky-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.78rem 1.2rem;
+  border-radius: 14px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.btn-chunky-ghost:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Distraction-Free Exam Stage */
+.exam-card {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 22px;
+  padding: clamp(1.15rem, 3vw, 2rem);
+  box-shadow: 0 12px 30px rgba(26, 35, 33, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.exam-progress-bar {
+  block-size: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-muted);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+}
+
+.exam-progress-fill {
+  block-size: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, #0f766e 0%, #10b981 100%);
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.exam-question-box {
+  background: var(--bg-canvas);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: clamp(1rem, 2.5vw, 1.4rem);
+  font-size: clamp(1.02rem, 2.1vw, 1.22rem);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.exam-options {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.7rem;
+}
+
+@media (min-width: 640px) {
+  .exam-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.option-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  text-align: start;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  border: 2px solid var(--border-subtle);
+  border-block-end-width: 4px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.96rem;
+  font-weight: 600;
+  transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.1s ease;
+}
+
+.option-tile:hover {
+  border-color: #0f766e;
+  background: #f3fbf9;
+}
+
+.option-tile[aria-pressed='true'] {
+  border-color: #059669;
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+.option-tile:active {
+  transform: translateY(2px);
+}
+
+.option-letter {
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.86rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+}
+
+.option-tile[aria-pressed='true'] .option-letter {
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+}
+
+/* Post-Exam Celebration & Confetti */
+.result-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  background:
+    radial-gradient(circle at 90% 10%, rgba(251, 191, 36, 0.28), transparent 42%),
+    linear-gradient(135deg, #0b4a42 0%, #0f6b5e 65%, #047857 100%);
+  color: #ffffff;
+  box-shadow: 0 14px 36px rgba(11, 74, 66, 0.2);
+}
+
+.result-banner h2 {
+  color: #ffffff;
+  font-size: clamp(1.35rem, 3vw, 1.9rem);
+}
+
+.confetti-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.confetti-piece {
+  position: absolute;
+  top: -12px;
+  inline-size: 10px;
+  block-size: 14px;
+  border-radius: 3px;
+  opacity: 0.9;
+  animation: confetti-fall 2.6s ease-out forwards;
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(280px) rotate(420deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti-piece {
+    display: none;
+  }
+}
+
+.coach-message-card {
+  background: #fffdf7;
+  border: 2px solid #f59e0b;
+  border-radius: 18px;
+  padding: clamp(1rem, 2.5vw, 1.4rem);
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.1);
+}
+
+.coach-message-text {
+  margin: 0.45rem 0 0;
+  font-size: clamp(0.98rem, 1.9vw, 1.08rem);
+  line-height: 1.65;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+/* Mystery Reward Chests (Post-Exam Dopamine Mechanic) */
+.chest-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.85rem;
+}
+
+@media (min-width: 680px) {
+  .chest-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.chest-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.55rem;
+  padding: 1.15rem 1rem;
+  border-radius: 18px;
+  border: 2px solid #e7d9b8;
+  border-block-end-width: 5px;
+  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+  color: #78350f;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.chest-card:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 22px rgba(217, 119, 6, 0.2);
+  border-color: #d97706;
+}
+
+.chest-card.is-winner {
+  border-color: #059669;
+  background: linear-gradient(180deg, #ecfdf5 0%, #d1fae5 100%);
+  color: #065f46;
+  box-shadow: 0 10px 24px rgba(5, 150, 105, 0.2);
+}
+
+.chest-card.is-other {
+  opacity: 0.65;
+  background: var(--bg-subtle);
+  border-color: var(--border-subtle);
+  border-block-end-width: 2px;
+  color: var(--text-muted);
+}
+
+.skill-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.7rem;
+}
+
+.skill-box {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-block-start: 0.75rem;
+}
+
+.review-row {
+  padding: 0.7rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  font-size: 0.86rem;
+}
+
+.review-row.ok {
+  border-color: rgba(6, 118, 71, 0.35);
+  background: #f3fbf7;
+}
+
+.review-row.miss {
+  border-color: rgba(180, 35, 24, 0.3);
+  background: #fef6f5;
+}
