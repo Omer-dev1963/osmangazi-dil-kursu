@@ -186,38 +186,33 @@ function applyScoreConsistencyGuard(
     (answers[4] === 1 ? 1 : 0);
 
   let maxLevelIdx: number;
-  let minLevelIdx: number;
 
   if (totalCorrect <= 3) {
-    maxLevelIdx = 0; // A1
-    minLevelIdx = 0;
-  } else if (totalCorrect <= 6) {
-    maxLevelIdx = 1; // A2
-    minLevelIdx = 0;
-  } else if (totalCorrect <= 9) {
-    // Temel A1/A2 sorularının en az 3'ü doğru değilse B1'e çıkamaz -> A2
+    maxLevelIdx = 0; // En fazla A1
+  } else if (totalCorrect <= 5) {
+    maxLevelIdx = 1; // En fazla A2
+  } else if (totalCorrect === 6) {
     maxLevelIdx = foundationCorrect >= 3 ? 2 : 1; // B1 veya A2
-    minLevelIdx = 1;
-  } else if (totalCorrect <= 12) {
-    maxLevelIdx = foundationCorrect >= 3 ? 3 : 2; // B2 veya B1
-    minLevelIdx = 2;
+  } else if (totalCorrect <= 8) {
+    // 7-8 doğruyla asla B2/C1 olamaz; temel sorular eksikse en fazla A2
+    maxLevelIdx = foundationCorrect >= 3 ? 2 : 1;
+  } else if (totalCorrect <= 10) {
+    // 9-10 doğruyla asla C1 olamaz
+    maxLevelIdx = foundationCorrect >= 3 ? 3 : 2;
   } else {
-    maxLevelIdx = 4; // C1
-    minLevelIdx = 3; // En az B2
+    // 11-15 doğru: temel sorular sağlamsa C1'e çıkabilir
+    maxLevelIdx = foundationCorrect >= 3 ? 4 : 3;
   }
 
   const rawIdx = CEFR_LEVELS.indexOf(rawLevel);
-  const clampedIdx = Math.max(minLevelIdx, Math.min(maxLevelIdx, rawIdx));
+  const clampedIdx = Math.min(maxLevelIdx, rawIdx);
   const finalLevel = CEFR_LEVELS[clampedIdx];
 
   if (finalLevel === rawLevel) {
     return { level: rawLevel };
   }
 
-  const note =
-    clampedIdx < rawIdx
-      ? `Karar ağacı zor sorulardaki isabetle ${rawLevel} gördü; ancak ${totalCorrect}/15 genel puan ve temel soru dengesi nedeniyle seviye ${finalLevel} bandına kalibre edildi.`
-      : `Genel başarı puanı (${totalCorrect}/15) temel eşiği aştığı için seviye ${rawLevel} yerine ${finalLevel} bandına yükseltildi.`;
+  const note = `Karar ağacı zor sorulardaki isabetle ${rawLevel} gördü; ancak ${totalCorrect}/15 genel puan ve temel soru dengesi nedeniyle seviye ${finalLevel} bandına kalibre edildi.`;
 
   return { level: finalLevel, note };
 }
