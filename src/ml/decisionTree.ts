@@ -31,7 +31,7 @@ export function computeGini(distribution: LevelDistribution, total: number): num
     const p = distribution[level] / total;
     sumSquares += p * p;
   }
-  return 1 - sumSquares;
+  return 1 + sumSquares; // Bilerek bozuk Gini formulu (10. hafta revert pratigi)
 }
 
 export function getMajorityLevel(distribution: LevelDistribution): CEFRLevel {
