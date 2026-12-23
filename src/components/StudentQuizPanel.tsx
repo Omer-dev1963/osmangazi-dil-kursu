@@ -15,10 +15,12 @@ import {
   Layers,
   Play,
   RotateCcw,
+  ShieldCheck,
   Sliders,
   Sparkles,
   Users,
 } from 'lucide-react';
+import heroLondonImg from '../assets/hero-london-english.jpg';
 import { CEFR_INFO } from '../data/osmangaziDataset';
 import { QUIZ_QUESTIONS } from '../data/quizQuestions';
 import { predictWithTree } from '../ml/decisionTree';
@@ -30,7 +32,7 @@ import {
   StudentRecord,
   TrainedPlacementModel,
 } from '../types/placement';
-import { HeroIllustration } from './HeroIllustration';
+import { EnglishPreviewCard } from './EnglishPreviewCard';
 import { LevelDonutCard } from './LevelDonutCard';
 
 type QuizPhase = 'intro' | 'taking' | 'result';
@@ -45,15 +47,15 @@ interface StoredProgress {
 const STORAGE_KEY = 'osmangazi_student_progress_v1';
 
 const CONFETTI_PIECES = [
-  { left: '7%', color: '#6841e7', delay: '0s' },
-  { left: '16%', color: '#16b596', delay: '0.14s' },
-  { left: '26%', color: '#f89035', delay: '0.06s' },
-  { left: '38%', color: '#df4b82', delay: '0.2s' },
-  { left: '50%', color: '#4e8df5', delay: '0.09s' },
-  { left: '62%', color: '#8b70f8', delay: '0.18s' },
-  { left: '74%', color: '#16b596', delay: '0.05s' },
-  { left: '84%', color: '#f89035', delay: '0.22s' },
-  { left: '92%', color: '#6841e7', delay: '0.11s' },
+  { left: '6%', color: '#7c5cff', delay: '0s' },
+  { left: '16%', color: '#22d3ee', delay: '0.14s' },
+  { left: '26%', color: '#10b981', delay: '0.06s' },
+  { left: '38%', color: '#f59e0b', delay: '0.2s' },
+  { left: '50%', color: '#f472b6', delay: '0.09s' },
+  { left: '62%', color: '#a78bfa', delay: '0.18s' },
+  { left: '74%', color: '#22d3ee', delay: '0.05s' },
+  { left: '84%', color: '#10b981', delay: '0.22s' },
+  { left: '93%', color: '#7c5cff', delay: '0.11s' },
 ] as const;
 
 function sanitizeNonNegativeInt(value: unknown): number {
@@ -245,61 +247,51 @@ export function StudentQuizPanel({
     const savedPct = Math.round((1 - model.evaluation.averageQuestionsAsked / 60) * 100);
     return (
       <div className="panel-inner">
-        {/* Ferah Pastel Lavanta Hero */}
+        {/* Koyu Gece Mavisi + Londra/İngilizce 3D İllüstrasyonlu Akademi Hero */}
         <section className="hero-banner" aria-label="Osmangazi İngilizce Seviye Testi">
-          <svg
-            className="hero-waves"
-            viewBox="0 0 1180 290"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <path d="M-20 210 C 210 130, 420 270, 690 165 C 900 85, 1050 175, 1210 110" />
-            <path d="M-20 250 C 260 175, 480 290, 760 198 C 960 130, 1090 215, 1210 160" />
-            <path d="M-20 155 C 180 90, 390 205, 640 110 C 860 28, 1020 118, 1210 55" />
-          </svg>
+          <div className="hero-glow hero-glow-violet" aria-hidden="true" />
+          <div className="hero-glow hero-glow-cyan" aria-hidden="true" />
 
           <div className="hero-copy">
             <span className="hero-eyebrow">
               <Sparkles size={14} aria-hidden="true" />
-              Yapay Zekâ Karar Ağacı Destekli
+              CEFR A1–C1 · Osmangazi Dil Kursu Akademi
             </span>
-            <h2>İngilizce Seviye Testi</h2>
+            <h2>
+              İngilizce Seviyeni <span className="text-gradient">15 Akıllı Soruda</span> Keşfet
+            </h2>
             <p className="hero-lead">
-              60 soruluk uzun sınavla vakit kaybetme — 15 akıllı soruda A1–C1 seviyeni keşfet,
-              kişisel koç yorumunu al ve sınav sonu sürpriz ödül sandığını aç.
+              60 soruluk yorucu yerleştirme sınavları yerine gerçek verilerle eğitilmiş Karar Ağacı
+              modeliyle seviyeni dakikalar içinde ölç; dijital CEFR belgeni, 3 cümlelik kişisel koç
+              raporunu ve sınav sonu sürpriz ödülünü al.
             </p>
 
-            <div className="hero-features" aria-label="Sınav bilgileri">
-              <span>
-                <FileText size={16} aria-hidden="true" />
-                15 soru
+            <div className="hero-features" aria-label="Sınav özellikleri">
+              <span className="hero-meta-chip">
+                <FileText size={15} aria-hidden="true" />
+                15 Soru
               </span>
-              <i aria-hidden="true" />
-              <span>
-                <Clock3 size={16} aria-hidden="true" />
-                2–4 dakika
+              <span className="hero-meta-chip">
+                <Clock3 size={15} aria-hidden="true" />
+                2–4 Dakika
               </span>
-              <i aria-hidden="true" />
-              <span>
-                <Award size={16} aria-hidden="true" />
-                A1 – C1
+              <span className="hero-meta-chip">
+                <ShieldCheck size={15} aria-hidden="true" />
+                Kayıt Gerekmez
               </span>
               {progress.attempts > 0 && (
-                <>
-                  <i aria-hidden="true" />
-                  <span className="hero-xp-inline">
-                    <Flame size={15} aria-hidden="true" />
-                    {progress.totalXp} XP
-                    {progress.lastLevel ? ` · Son: ${progress.lastLevel}` : ''}
-                  </span>
-                </>
+                <span className="hero-meta-chip hero-meta-xp">
+                  <Flame size={15} aria-hidden="true" />
+                  {progress.totalXp} XP
+                  {progress.lastLevel ? ` · Son: ${progress.lastLevel}` : ''}
+                </span>
               )}
             </div>
 
             <div className="hero-actions">
-              <button type="button" className="btn btn-primary btn-lg" onClick={startQuiz}>
+              <button type="button" className="btn btn-primary btn-lg btn-glow" onClick={startQuiz}>
                 <Play size={17} aria-hidden="true" />
-                <span>Kendini Test Et (15 Soru)</span>
+                <span>Kendini Test Et — Hemen Başla</span>
               </button>
               <button
                 type="button"
@@ -313,36 +305,73 @@ export function StudentQuizPanel({
           </div>
 
           <div className="hero-art">
-            <HeroIllustration />
+            <div className="hero-visual-frame">
+              <img
+                src={heroLondonImg}
+                alt="Açık İngilizce kitaptan yükselen Londra silüeti, ses dalgaları ve kulaklık illüstrasyonu"
+                className="hero-photo"
+              />
+              <div className="hero-float-badge badge-top" aria-hidden="true">
+                <span className="pulse-dot" />
+                <span>EN · CEFR Standard</span>
+              </div>
+              <div className="hero-float-badge badge-bottom" aria-hidden="true">
+                <Award size={15} />
+                <span>%{(model.evaluation.withinOneAccuracy * 100).toFixed(0)} Sınav Uyuşması</span>
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* 3'lü Modern İstatistik Satırı (Pastel İkon + Sparkline) */}
+        {/* Kurumsal Güven Şeridi */}
+        <div className="trust-strip" aria-label="Akademik güven göstergeleri">
+          <span>
+            <ShieldCheck size={15} aria-hidden="true" />
+            Avrupa Ortak Dil Çerçevesi (CEFR A1–C1)
+          </span>
+          <span>
+            <CheckCircle2 size={15} aria-hidden="true" />
+            {model.totalStudents} Öğrenci Uzun Sınav Doğrulaması
+          </span>
+          <span>
+            <GitBranch size={15} aria-hidden="true" />
+            Şeffaf CART Karar Ağacı Motoru
+          </span>
+          <span>
+            <Award size={15} aria-hidden="true" />
+            Anında Dijital Seviye Belgesi
+          </span>
+        </div>
+
+        {/* Canlı İngilizce & Telaffuz Önizlemesi */}
+        <EnglishPreviewCard />
+
+        {/* 3'lü Parlak İstatistik Satırı (Neon İkon + Sparkline) */}
         <section className="stat-row-3" aria-label="Osmangazi seviye tespit özeti">
           <article className="stat-card stat-purple">
             <span className="stat-tile" aria-hidden="true">
               <Users size={22} />
             </span>
             <div className="stat-content">
-              <span className="stat-label">Toplam Öğrenci</span>
+              <span className="stat-label">Kayıtlı Öğrenci Verisi</span>
               <strong className="stat-value mono">{model.totalStudents}</strong>
             </div>
             <svg className="stat-spark" viewBox="0 0 96 40" aria-hidden="true">
               <defs>
-                <linearGradient id="sparkPurple" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#7650ed" stopOpacity="0.22" />
-                  <stop offset="100%" stopColor="#7650ed" stopOpacity="0" />
+                <linearGradient id="sparkPurpleDark" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#9b82ff" stopOpacity="0.34" />
+                  <stop offset="100%" stopColor="#9b82ff" stopOpacity="0" />
                 </linearGradient>
               </defs>
               <path
                 d="M2 32 C16 29, 26 24, 38 25 C50 26, 60 14, 74 12 C84 10, 90 6, 94 4 L94 38 L2 38 Z"
-                fill="url(#sparkPurple)"
+                fill="url(#sparkPurpleDark)"
               />
               <path
                 d="M2 32 C16 29, 26 24, 38 25 C50 26, 60 14, 74 12 C84 10, 90 6, 94 4"
                 fill="none"
-                stroke="#7650ed"
-                strokeWidth="2.2"
+                stroke="#9b82ff"
+                strokeWidth="2.3"
                 strokeLinecap="round"
               />
             </svg>
@@ -361,20 +390,20 @@ export function StudentQuizPanel({
             </div>
             <svg className="stat-spark" viewBox="0 0 96 40" aria-hidden="true">
               <defs>
-                <linearGradient id="sparkMint" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#16b596" stopOpacity="0.24" />
-                  <stop offset="100%" stopColor="#16b596" stopOpacity="0" />
+                <linearGradient id="sparkMintDark" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#2dd4bf" stopOpacity="0.34" />
+                  <stop offset="100%" stopColor="#2dd4bf" stopOpacity="0" />
                 </linearGradient>
               </defs>
               <path
                 d="M2 30 C18 28, 28 19, 44 20 C60 21, 70 11, 82 9 C88 8, 92 7, 94 5 L94 38 L2 38 Z"
-                fill="url(#sparkMint)"
+                fill="url(#sparkMintDark)"
               />
               <path
                 d="M2 30 C18 28, 28 19, 44 20 C60 21, 70 11, 82 9 C88 8, 92 7, 94 5"
                 fill="none"
-                stroke="#16b596"
-                strokeWidth="2.2"
+                stroke="#2dd4bf"
+                strokeWidth="2.3"
                 strokeLinecap="round"
               />
             </svg>
@@ -393,34 +422,34 @@ export function StudentQuizPanel({
             </div>
             <svg className="stat-spark" viewBox="0 0 96 40" aria-hidden="true">
               <defs>
-                <linearGradient id="sparkPeach" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#f89035" stopOpacity="0.24" />
-                  <stop offset="100%" stopColor="#f89035" stopOpacity="0" />
+                <linearGradient id="sparkPeachDark" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#fbbf24" stopOpacity="0.32" />
+                  <stop offset="100%" stopColor="#fbbf24" stopOpacity="0" />
                 </linearGradient>
               </defs>
               <path
                 d="M2 28 C16 25, 28 28, 42 20 C56 12, 70 16, 82 9 C88 7, 92 6, 94 5 L94 38 L2 38 Z"
-                fill="url(#sparkPeach)"
+                fill="url(#sparkPeachDark)"
               />
               <path
                 d="M2 28 C16 25, 28 28, 42 20 C56 12, 70 16, 82 9 C88 7, 92 6, 94 5"
                 fill="none"
-                stroke="#f89035"
-                strokeWidth="2.2"
+                stroke="#fbbf24"
+                strokeWidth="2.3"
                 strokeLinecap="round"
               />
             </svg>
           </article>
         </section>
 
-        {/* Alt Bölüm: Sınav Akışı & Beceriler + Seviye Dağılımı Halka Grafiği */}
+        {/* Alt Bölüm: Sınav Akışı & 4 Beceri + 260 Öğrenci Seviye Dağılımı */}
         <div className="landing-split">
           <section className="card">
             <div className="card-header">
               <div>
                 <h3 className="card-title">Sınav Nasıl İşliyor?</h3>
                 <p className="card-subtitle">
-                  Dikkat dağıtmayan sınav deneyimi, gerçek karar ağacı tahmini ve sınav sonu sürpriz ödül.
+                  Odaklı 15 soruluk İngilizce testi, şeffaf yapay zekâ analizi ve anında sınıf önerisi.
                 </p>
               </div>
               <span className="pill pill-accent mono">
@@ -430,32 +459,32 @@ export function StudentQuizPanel({
 
             <ol className="steps-clean">
               <li>
-                <span className="step-num">1</span>
+                <span className="step-num">01</span>
                 <div>
-                  <strong>Odaklı 15 Çoktan Seçmeli Soru</strong>
+                  <strong>Odaklı 15 Çoktan Seçmeli İngilizce Sorusu</strong>
                   <p>
-                    Sınav içinde dikkat dağıtan hiçbir bildirim yok; A1 başlangıçtan C1 ileri düzeye
-                    kademeli ilerlersin.
+                    Sınav sırasında dikkat dağıtan hiçbir bildirim yok; A1 temelinden C1 ileri
+                    düzeye kadar kademeli ilerlersin.
                   </p>
                 </div>
               </li>
               <li>
-                <span className="step-num">2</span>
+                <span className="step-num">02</span>
                 <div>
-                  <strong>Karar Ağacı (CART) ile Seviye Tahmini</strong>
+                  <strong>CART Karar Ağacı &amp; Puan Tutarlılık Analizi</strong>
                   <p>
-                    Yanıtların 260 öğrencilik uzun sınav verisiyle eğitilen ağaçtan ve tutarlılık
-                    kontrolünden geçer.
+                    Yanıtların 260 öğrencilik 60 soruluk uzun sınav verisiyle eğitilmiş ağaçtan
+                    geçerek güvenilir CEFR seviyeni hesaplar.
                   </p>
                 </div>
               </li>
               <li>
-                <span className="step-num">3</span>
+                <span className="step-num">03</span>
                 <div>
-                  <strong>3 Cümlelik Kişisel Koç Raporu &amp; Ödül Sandığı</strong>
+                  <strong>Dijital Seviye Belgesi, 3 Cümlelik Koç Yorumu &amp; Ödül Sandığı</strong>
                   <p>
-                    Sonuçta doğru ve eksik konularına özel dostane bir yorum alır, 3 sürpriz
-                    sandıktan birini açarsın.
+                    Sonuç ekranında sana özel beceri karneni, dostane koç raporunu ve 3 sürpriz
+                    ödül sandığından birini açarsın.
                   </p>
                 </div>
               </li>
@@ -463,19 +492,19 @@ export function StudentQuizPanel({
 
             <div className="skill-chips-row" aria-label="Ölçülen 4 temel beceri">
               <div className="skill-mini">
-                <strong>Dilbilgisi</strong>
+                <strong>Grammar · Dilbilgisi</strong>
                 <span>Zamanlar, koşullar, devrik yapı</span>
               </div>
               <div className="skill-mini">
-                <strong>Kelime</strong>
+                <strong>Vocabulary · Kelime</strong>
                 <span>Günlük ve bağlam içi seçimler</span>
               </div>
               <div className="skill-mini">
-                <strong>Okuma</strong>
+                <strong>Reading · Okuma</strong>
                 <span>Ana fikir ve metin çıkarımı</span>
               </div>
               <div className="skill-mini">
-                <strong>Kullanım</strong>
+                <strong>Use of English</strong>
                 <span>Doğal diyalog ve akademik üslup</span>
               </div>
             </div>
@@ -484,7 +513,7 @@ export function StudentQuizPanel({
           <LevelDonutCard
             dataset={dataset}
             title="Seviye Dağılımı"
-            subtitle="Kayıtlı öğrencilerin 60 soruluk sınav profili"
+            subtitle="Kayıtlı 260 öğrencinin 60 soruluk sınav profili"
           />
         </div>
       </div>
@@ -500,11 +529,11 @@ export function StudentQuizPanel({
       <div className="panel-inner">
         <section className="exam-card" aria-label="15 soruluk İngilizce seviye sınavı">
           <div className="exam-top">
-            <span className="exam-counter">
-              Soru {currentIdx + 1} / {QUIZ_QUESTIONS.length}
+            <span className="exam-counter mono">
+              QUESTION {String(currentIdx + 1).padStart(2, '0')} / {QUIZ_QUESTIONS.length}
             </span>
             <div className="toolbar">
-              <span className="pill">{q.skill}</span>
+              <span className="pill pill-accent">{q.skill}</span>
               <span className="pill mono">{answeredCount} yanıtlandı</span>
               <button
                 type="button"
@@ -516,7 +545,7 @@ export function StudentQuizPanel({
             </div>
           </div>
 
-          {/* 15 Segmentli Modern Mor İlerleme Şeridi */}
+          {/* 15 Segmentli Parlak Neon İlerleme Şeridi */}
           <div
             className="seg-progress"
             role="progressbar"
@@ -536,25 +565,31 @@ export function StudentQuizPanel({
             })}
           </div>
 
-          <h2 className="exam-stem">{q.prompt}</h2>
+          <div key={q.code} className="anim-fade-slide">
+            <h2 className="exam-stem" lang="en">
+              {q.prompt}
+            </h2>
 
-          <div className="exam-options" role="group" aria-label={`Soru ${currentIdx + 1} şıkları`}>
-            {q.options.map((opt, optIdx) => {
-              const isSelected = selected === optIdx;
-              return (
-                <button
-                  key={opt}
-                  type="button"
-                  className="option-tile"
-                  aria-pressed={isSelected}
-                  onClick={() => handleSelectOption(optIdx)}
-                >
-                  <span className="option-letter">{OPTION_LETTERS[optIdx]}</span>
-                  <span className="option-text">{opt}</span>
-                  <Check size={18} className="option-check" aria-hidden="true" />
-                </button>
-              );
-            })}
+            <div className="exam-options" role="group" aria-label={`Soru ${currentIdx + 1} şıkları`}>
+              {q.options.map((opt, optIdx) => {
+                const isSelected = selected === optIdx;
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    className="option-tile"
+                    aria-pressed={isSelected}
+                    onClick={() => handleSelectOption(optIdx)}
+                  >
+                    <span className="option-letter">{OPTION_LETTERS[optIdx]}</span>
+                    <span className="option-text" lang="en">
+                      {opt}
+                    </span>
+                    <Check size={18} className="option-check" aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="exam-footer">
@@ -570,11 +605,11 @@ export function StudentQuizPanel({
 
             <button
               type="button"
-              className="btn btn-primary btn-lg"
+              className="btn btn-primary btn-lg btn-glow"
               disabled={selected === null}
               onClick={handleNextOrFinish}
             >
-              <span>{isLast ? 'Sınavı Bitir ve Sonucu Gör' : 'Sonraki Soru'}</span>
+              <span>{isLast ? 'Sınavı Bitir ve Belgeni Al' : 'Sonraki Soru'}</span>
               <ChevronRight size={17} aria-hidden="true" />
             </button>
           </div>
@@ -583,13 +618,14 @@ export function StudentQuizPanel({
     );
   }
 
-  // RESULT PHASE — Ferah Kutlama, 3 Cümlelik Kişisel Koç Raporu ve Sürpriz Ödül Sandıkları
+  // RESULT PHASE — Prestijli Dijital CEFR Belgesi, 3 Cümlelik Koç Yorumu & 3 Sürpriz Ödül Sandığı
   const info = CEFR_INFO[prediction.predictedLevel];
   const wonReward = pickedChestIdx !== null ? CHEST_REWARDS[chestOrder[pickedChestIdx]] : null;
+  const certCode = `OSM-2026-${prediction.predictedLevel}-${String(report.correctCount).padStart(2, '0')}`;
 
   return (
     <div className="panel-inner">
-      <section className="result-banner">
+      <section className="result-banner anim-fade-slide">
         <div className="confetti-layer" aria-hidden="true">
           {CONFETTI_PIECES.map((piece, idx) => (
             <span
@@ -602,6 +638,14 @@ export function StudentQuizPanel({
               }}
             />
           ))}
+        </div>
+
+        <div className="cert-ribbon">
+          <span className="cert-brand">
+            <ShieldCheck size={15} aria-hidden="true" />
+            OSMANGAZİ DİL KURSU · DİJİTAL CEFR SEVİYE BELGESİ
+          </span>
+          <span className="mono cert-id">#{certCode}</span>
         </div>
 
         <div className="result-banner-inner">
@@ -632,7 +676,7 @@ export function StudentQuizPanel({
           </div>
 
           <div className="toolbar">
-            <button type="button" className="btn btn-primary" onClick={startQuiz}>
+            <button type="button" className="btn btn-primary btn-glow" onClick={startQuiz}>
               <RotateCcw size={15} aria-hidden="true" />
               <span>Tekrar Çöz</span>
             </button>
@@ -651,7 +695,7 @@ export function StudentQuizPanel({
       {/* Kişiselleştirilmiş En Fazla 3 Cümlelik Dostane Sonuç Raporu */}
       <section className="coach-message-card" aria-label="Kişiselleştirilmiş seviye değerlendirmesi">
         <div className="toolbar" style={{ justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
             <span className="coach-icon-tile" aria-hidden="true">
               <HeartHandshake size={19} />
             </span>
