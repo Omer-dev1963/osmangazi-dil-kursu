@@ -47,5 +47,14 @@ describe('Student Quiz Bank & 3-Sentence Personalized Report', () => {
     const zeroReport = generatePersonalReport(zeroScore, 'A1');
     expect(zeroReport.sentences).toHaveLength(3);
     expect(zeroReport.message).toContain('koluna girip');
+
+    // 15/15 tam puan her seviyede çelişkili "seni zorluyor" cümlesi üretmemeli
+    const perfect: BinaryAnswer[] = Array.from({ length: 15 }, () => 1);
+    for (const lvl of CEFR_LEVELS) {
+      const r = generatePersonalReport(perfect, lvl);
+      expect(r.sentences.length).toBeLessThanOrEqual(3);
+      expect(r.message).not.toContain('zorluyor');
+      expect(r.message).not.toContain('undefined');
+    }
   });
 });

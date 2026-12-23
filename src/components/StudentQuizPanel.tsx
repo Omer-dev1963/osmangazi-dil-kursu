@@ -50,20 +50,42 @@ const CONFETTI_PIECES = [
   { left: '95%', color: '#38bdf8', delay: '0.2s' },
 ] as const;
 
+function sanitizeNonNegativeInt(value: unknown): number {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num < 0) return 0;
+  return Math.min(1_000_000, Math.floor(num));
+}
+
 function loadProgress(): StoredProgress {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { attempts: 0, totalXp: 0, bestCorrect: 0, lastLevel: null };
     const parsed = JSON.parse(raw) as Partial<StoredProgress>;
+    const lvl =
+      typeof parsed.lastLevel === 'string' &&
+      (CEFR_LEVELS as readonly string[]).includes(parsed.lastLevel)
+        ? parsed.lastLevel
+        : null;
     return {
-      attempts: Number(parsed.attempts ?? 0),
-      totalXp: Number(parsed.totalXp ?? 0),
-      bestCorrect: Number(parsed.bestCorrect ?? 0),
-      lastLevel: typeof parsed.lastLevel === 'string' ? parsed.lastLevel : null,
+      attempts: sanitizeNonNegativeInt(parsed.attempts),
+      totalXp: sanitizeNonNegativeInt(parsed.totalXp),
+      bestCorrect: Math.min(QUIZ_QUESTIONS.length, sanitizeNonNegativeInt(parsed.bestCorrect)),
+      lastLevel: lvl,
     };
   } catch {
     return { attempts: 0, totalXp: 0, bestCorrect: 0, lastLevel: null };
   }
+}
+
+function shuffleChestOrder(): number[] {
+  const arr = [0, 1, 2];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+  return arr;
 }
 
 function saveProgress(next: StoredProgress): void {
@@ -132,9 +154,7 @@ export function StudentQuizPanel({
     setPickedChestIdx(null);
     setShowReview(false);
     setCopiedPromo(false);
-    // 3 sandığı rastgele karıştır
-    const order = [0, 1, 2].sort(() => Math.random() - 0.5);
-    setChestOrder(order);
+    setChestOrder(shuffleChestOrder());
     setPhase('taking');
   }
 
@@ -494,10 +514,10 @@ export function StudentQuizPanel({
         <div className="card-header">
           <div>
             <h3 className="card-title">Sınavını Tamamladın — Sürpriz Ödül Sandığını Aç!</h3>
-            <p className="card-subtitle">
+            <p className="card-subtitle" aria-live="polite">
               {pickedChestIdx === null
                 ? '3 kapalı sandıktan birini seç; Osmangazi Dil Kursu sürprizini ve bonus XP puanını kap!'
-                : 'Tebrikler! Kazandığın ödülü danışmanımıza göstererek hemen kullanabilirsin.'}
+                : `Tebrikler! "${wonReward?.title ?? ''}" ödülünü kazandın; kodu danışmanımıza göstererek hemen kullanabilirsin.`}
             </p>
           </div>
           {wonReward && (

@@ -149,7 +149,9 @@ export function generatePersonalReport(
     headline = 'Temel Atıldı, Şimdi Hızlanma Zamanı!';
     badgeTitle = 'Yükselen Kaşif';
     sentences = [
-      `${capitalizeTr(strengthText || 'temel günlük kalıplar')} konusunda fena değilsin ama ${gapText || 'orta seviye yapılar'} seni hâlâ zorluyor, açık söyleyelim yolun yarısına gelmedik.`,
+      gaps.length > 0
+        ? `${capitalizeTr(strengthText || 'temel günlük kalıplar')} konusunda fena değilsin ama ${gapText} seni hâlâ zorluyor, açık söyleyelim yolun yarısına gelmedik.`
+        : `${capitalizeTr(strengthText || 'temel günlük kalıplar')} tarafında tüm soruları temiz geçtin, sağlam bir başlangıç yaptın.`,
       `Tek başına gramer boğuşmasında takılıp kalmak çok kolaydır.`,
       `Temelini sağlamlaştırıp seni akıcı konuşmaya geçirecek bir yol arkadaşı olarak Osmangazi'de yanındayız.`,
     ];
@@ -158,8 +160,10 @@ export function generatePersonalReport(
     badgeTitle = 'Bağımsız Yolcu';
     sentences = [
       `${capitalizeTr(strengthText || 'günlük ve orta seviye yapılar')} tarafında sağlam bir refleksin var, artık İngilizceyi gerçekten kullanmaya başlamışsın.`,
-      `Ancak ${gapText || 'ileri bağlaç ve koşul yapıları'} hâlâ seni üst lige çıkmaktan alıkoyan ince pürüzler olarak duruyor.`,
-      `Bu pürüzleri pratik odaklı derslerle temizleyip seni B2 akıcılığına çıkarmak için buradayız.`,
+      gaps.length > 0
+        ? `Ancak ${gapText} hâlâ seni üst lige çıkmaktan alıkoyan ince pürüzler olarak duruyor.`
+        : `Tüm sorularda yüksek tutarlılık gösterdin, şimdi hız ve konuşma akıcılığına odaklanma zamanı.`,
+      `Bu seviyeyi pratik odaklı derslerle pekiştirip seni B2 akıcılığına çıkarmak için buradayız.`,
     ];
   } else if (predictedLevel === 'B2') {
     headline = 'Üst Orta Seviyedesin — Zirve Çok Yakın!';

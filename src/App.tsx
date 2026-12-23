@@ -72,21 +72,19 @@ export default function App() {
           aria-labelledby="tab-quiz"
           hidden={activeTab !== 'quiz'}
         >
-          {activeTab === 'quiz' && (
-            <StudentQuizPanel
-              model={model}
-              onCompleteQuiz={(quizBinary, quizPred) => {
-                setAnswers(quizBinary);
-                setReferenceStudent(null);
-                setHighlightedPrediction(quizPred);
-              }}
-              onOpenCounselorMode={() => {
-                setActiveTab('predict');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              onInspectInTree={handleInspectInTree}
-            />
-          )}
+          <StudentQuizPanel
+            model={model}
+            onCompleteQuiz={(quizBinary, quizPred) => {
+              setAnswers(quizBinary);
+              setReferenceStudent(null);
+              setHighlightedPrediction(quizPred);
+            }}
+            onOpenCounselorMode={() => {
+              setActiveTab('predict');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onInspectInTree={handleInspectInTree}
+          />
         </div>
 
         <div
