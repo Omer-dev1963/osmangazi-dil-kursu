@@ -84,7 +84,7 @@ export function QuestionsPanel({ model }: QuestionsPanelProps) {
                       x2={svgW - padR}
                       y1={y}
                       y2={y}
-                      stroke="#e2dcd0"
+                      stroke="#e6e8f1"
                       strokeDasharray={tick === 1 ? undefined : '4 4'}
                     />
                     <text
@@ -104,11 +104,11 @@ export function QuestionsPanel({ model }: QuestionsPanelProps) {
               <path
                 d={withinOneLine}
                 fill="none"
-                stroke="#b85d19"
+                stroke="#16b596"
                 strokeWidth="2.5"
                 strokeDasharray="6 4"
               />
-              <path d={exactLine} fill="none" stroke="#4f46e5" strokeWidth="3.2" />
+              <path d={exactLine} fill="none" stroke="#6841e7" strokeWidth="3.2" />
 
               {questionCountCurve.map((pt) => {
                 const x = toX(pt.questionCount);
@@ -116,8 +116,8 @@ export function QuestionsPanel({ model }: QuestionsPanelProps) {
                 const yNear = toY(pt.withinOneAccuracy);
                 return (
                   <g key={pt.questionCount}>
-                    <circle cx={x} cy={yNear} r="3.5" fill="#b85d19" />
-                    <circle cx={x} cy={yExact} r="4.5" fill="#4f46e5" stroke="#ffffff" strokeWidth="1.5" />
+                    <circle cx={x} cy={yNear} r="3.5" fill="#16b596" />
+                    <circle cx={x} cy={yExact} r="4.5" fill="#6841e7" stroke="#ffffff" strokeWidth="1.5" />
                     <text
                       x={x}
                       y={svgH - 12}
@@ -149,7 +149,7 @@ export function QuestionsPanel({ model }: QuestionsPanelProps) {
               <TrendingUp size={13} aria-hidden="true" />
               Düz çizgi: Birebir uyuşma
             </span>
-            <span className="pill pill-amber">Kesikli çizgi: ±1 seviye uyuşması</span>
+            <span className="pill pill-mint">Kesikli çizgi: ±1 seviye uyuşması</span>
           </div>
         </div>
 
@@ -290,7 +290,7 @@ export function QuestionsPanel({ model }: QuestionsPanelProps) {
                         <td
                           key={lvl}
                           className="matrix-cell"
-                          style={{ background: `rgba(79, 70, 229, ${alpha.toFixed(2)})` }}
+                          style={{ background: `rgba(104, 65, 231, ${alpha.toFixed(2)})` }}
                         >
                           %{Math.round(rate * 100)}
                         </td>

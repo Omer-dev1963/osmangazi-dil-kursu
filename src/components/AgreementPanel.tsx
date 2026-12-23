@@ -89,8 +89,8 @@ export function AgreementPanel({ model, onInspectStudent }: AgreementPanelProps)
                         val === 0
                           ? 'transparent'
                           : isDiag
-                            ? `rgba(6, 118, 71, ${alpha.toFixed(2)})`
-                            : `rgba(184, 93, 25, ${Math.min(0.45, alpha).toFixed(2)})`;
+                            ? `rgba(22, 181, 150, ${alpha.toFixed(2)})`
+                            : `rgba(248, 144, 53, ${Math.min(0.42, alpha).toFixed(2)})`;
                       return (
                         <td
                           key={CEFR_LEVELS[colIdx]}
