@@ -1,0 +1,107 @@
+import { CEFR_LEVELS, CEFRLevel, TrainedPlacementModel } from '../types/placement';
+
+interface LevelDonutCardProps {
+  model: TrainedPlacementModel;
+  title?: string;
+  subtitle?: string;
+}
+
+const DONUT_COLORS: Record<CEFRLevel, string> = {
+  A1: '#18b89a',
+  A2: '#4e8df5',
+  B1: '#6841e7',
+  B2: '#f59e3d',
+  C1: '#df4b82',
+};
+
+const LEVEL_NAMES: Record<CEFRLevel, string> = {
+  A1: 'Başlangıç',
+  A2: 'Temel',
+  B1: 'Orta',
+  B2: 'Orta Üstü',
+  C1: 'İleri',
+};
+
+/**
+ * Osmangazi Dil Kursu öğrenci veri setindeki A1-C1 seviye dağılımını
+ * halka grafik (donut chart) olarak gösterir.
+ */
+export function LevelDonutCard({
+  model,
+  title = 'Seviye Dağılımı',
+  subtitle,
+}: LevelDonutCardProps) {
+  const counts = model.root.distribution;
+  const total = model.totalStudents;
+  const radius = 64;
+  const circumference = 2 * Math.PI * radius;
+
+  let accumulated = 0;
+  const segments = CEFR_LEVELS.map((level) => {
+    const count = counts[level];
+    const ratio = total > 0 ? count / total : 0;
+    const dash = ratio * circumference;
+    const offset = -accumulated;
+    accumulated += dash;
+    return {
+      level,
+      count,
+      pct: total > 0 ? Math.round(ratio * 100) : 0,
+      dash,
+      offset,
+      color: DONUT_COLORS[level],
+    };
+  });
+
+  return (
+    <section className="card donut-card" aria-label="Öğrenci seviye dağılımı">
+      <div className="card-header" style={{ marginBlockEnd: '0.6rem' }}>
+        <div>
+          <h3 className="card-title">{title}</h3>
+          {subtitle && <p className="card-subtitle">{subtitle}</p>}
+        </div>
+      </div>
+
+      <div className="donut-body">
+        <div className="donut-ring">
+          <svg viewBox="0 0 160 160" role="img" aria-label={`Toplam ${total} öğrencinin A1-C1 dağılımı`}>
+            <circle cx="80" cy="80" r={radius} fill="none" stroke="#f0eff8" strokeWidth="18" />
+            {segments.map((seg) =>
+              seg.count > 0 ? (
+                <circle
+                  key={seg.level}
+                  cx="80"
+                  cy="80"
+                  r={radius}
+                  fill="none"
+                  stroke={seg.color}
+                  strokeWidth="18"
+                  strokeDasharray={`${Math.max(0, seg.dash - 2.5)} ${circumference}`}
+                  strokeDashoffset={seg.offset}
+                  strokeLinecap="butt"
+                />
+              ) : null,
+            )}
+          </svg>
+          <div className="donut-center">
+            <strong className="mono">{total}</strong>
+            <span>öğrenci</span>
+          </div>
+        </div>
+
+        <ul className="donut-legend">
+          {segments.map((seg) => (
+            <li key={seg.level} className="donut-legend-row">
+              <span className="donut-swatch" style={{ backgroundColor: seg.color }} aria-hidden="true" />
+              <span className="donut-lvl">{seg.level}</span>
+              <span className="donut-desc">{LEVEL_NAMES[seg.level]}</span>
+              <strong className="mono donut-val">
+                {seg.count} <small>(%{seg.pct})</small>
+              </strong>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}

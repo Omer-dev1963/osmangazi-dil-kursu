@@ -49,7 +49,16 @@ export function ClassDistributionCard({ model }: ClassDistributionCardProps) {
 
       <div className="kpi-strip">
         {predictedCounts.map((item) => (
-          <article key={item.level} className="kpi-card" style={{ background: 'var(--bg-canvas)' }}>
+          <article
+            key={item.level}
+            className="kpi-card"
+            style={{
+              background: 'var(--bg-canvas)',
+              flexDirection: 'column',
+              alignItems: 'stretch',
+              gap: '0.35rem',
+            }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span className={`cefr-badge cefr-${item.level}`}>{item.level}</span>
               <span className="mono" style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>

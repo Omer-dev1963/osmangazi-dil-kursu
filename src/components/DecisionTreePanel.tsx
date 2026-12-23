@@ -25,11 +25,11 @@ interface PositionedNode {
 }
 
 const LEVEL_COLORS: Record<CEFRLevel, { bg: string; stroke: string; text: string }> = {
-  A1: { bg: '#ecfeff', stroke: '#0e7490', text: '#0e7490' },
-  A2: { bg: '#ecfdf5', stroke: '#047857', text: '#047857' },
-  B1: { bg: '#eef2ff', stroke: '#3730a3', text: '#3730a3' },
-  B2: { bg: '#faf5ff', stroke: '#7e22ce', text: '#7e22ce' },
-  C1: { bg: '#fff7ed', stroke: '#9a3412', text: '#9a3412' },
+  A1: { bg: '#daf6ef', stroke: '#0e8274', text: '#0e8274' },
+  A2: { bg: '#e3eeff', stroke: '#2565c7', text: '#2565c7' },
+  B1: { bg: '#efe7ff', stroke: '#6e40d7', text: '#6e40d7' },
+  B2: { bg: '#fff0d9', stroke: '#bc5e0d', text: '#bc5e0d' },
+  C1: { bg: '#ffe3ee', stroke: '#c23468', text: '#c23468' },
 };
 
 function computeTreeLayout(root: TreeNode): {
@@ -208,7 +208,7 @@ export function DecisionTreePanel({ model, activePrediction }: DecisionTreePanel
                   <path
                     d={d}
                     fill="none"
-                    stroke={isHighlighted ? '#4f46e5' : '#cbd5e1'}
+                    stroke={isHighlighted ? '#6841e7' : '#d6d9e7'}
                     strokeWidth={isHighlighted ? 3.2 : 1.75}
                   />
                   <rect
@@ -266,8 +266,8 @@ export function DecisionTreePanel({ model, activePrediction }: DecisionTreePanel
                       width="108"
                       height="52"
                       rx="11"
-                      fill={isOnActivePath ? '#eef2ff' : '#ffffff'}
-                      stroke={isSelected ? '#f97316' : isOnActivePath ? '#4f46e5' : '#cbd5e1'}
+                      fill={isOnActivePath ? '#f0ebff' : '#ffffff'}
+                      stroke={isSelected ? '#f89035' : isOnActivePath ? '#6841e7' : '#d6d9e7'}
                       strokeWidth={isSelected ? 3 : isOnActivePath ? 2.4 : 1.4}
                     />
                     <text
@@ -319,7 +319,7 @@ export function DecisionTreePanel({ model, activePrediction }: DecisionTreePanel
                     height="50"
                     rx="14"
                     fill={palette.bg}
-                    stroke={isSelected ? '#f97316' : isOnActivePath ? '#4f46e5' : palette.stroke}
+                    stroke={isSelected ? '#f89035' : isOnActivePath ? '#6841e7' : palette.stroke}
                     strokeWidth={isSelected ? 3 : isOnActivePath ? 2.8 : 1.5}
                   />
                   <text
