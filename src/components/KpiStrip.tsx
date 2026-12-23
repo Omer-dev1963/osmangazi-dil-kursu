@@ -9,7 +9,7 @@ interface KpiStripProps {
 export function KpiStrip({ model }: KpiStripProps) {
   const { evaluation, importances } = model;
   const topQ = importances[0];
-  const topMeta = topQ ? QUESTIONS[topQ.questionIndex] : null;
+  const topMeta = topQ && topQ.giniImportance > 0 ? QUESTIONS[topQ.questionIndex] : null;
 
   return (
     <section className="kpi-strip" aria-label="Model özet göstergeleri">
@@ -46,9 +46,9 @@ export function KpiStrip({ model }: KpiStripProps) {
           {topMeta ? topMeta.code : '—'}
         </strong>
         <span className="kpi-hint">
-          {topMeta
+          {topMeta && topQ
             ? `%${topQ.giniImportance.toFixed(1)} Gini önemi · ${topMeta.targetLevel} eşiği`
-            : 'Veri bekleniyor'}
+            : 'Bölünme yok (tek sınıf)'}
         </span>
       </article>
 
