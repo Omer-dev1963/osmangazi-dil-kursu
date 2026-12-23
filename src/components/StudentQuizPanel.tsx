@@ -27,6 +27,7 @@ import {
   BinaryAnswer,
   CEFR_LEVELS,
   PredictionResult,
+  StudentRecord,
   TrainedPlacementModel,
 } from '../types/placement';
 import { HeroIllustration } from './HeroIllustration';
@@ -103,6 +104,7 @@ function saveProgress(next: StoredProgress): void {
 
 interface StudentQuizPanelProps {
   model: TrainedPlacementModel;
+  dataset: readonly StudentRecord[];
   onCompleteQuiz: (answers: BinaryAnswer[], prediction: PredictionResult) => void;
   onOpenCounselorMode: () => void;
   onInspectInTree: (prediction: PredictionResult) => void;
@@ -112,6 +114,7 @@ const OPTION_LETTERS = ['A', 'B', 'C', 'D'] as const;
 
 export function StudentQuizPanel({
   model,
+  dataset,
   onCompleteQuiz,
   onOpenCounselorMode,
   onInspectInTree,
@@ -479,7 +482,7 @@ export function StudentQuizPanel({
           </section>
 
           <LevelDonutCard
-            model={model}
+            dataset={dataset}
             title="Seviye Dağılımı"
             subtitle="Kayıtlı öğrencilerin 60 soruluk sınav profili"
           />

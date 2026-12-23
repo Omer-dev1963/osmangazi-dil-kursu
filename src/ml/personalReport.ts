@@ -60,7 +60,8 @@ export const CHEST_REWARDS: readonly RewardOption[] = [
 function joinTurkishList(items: string[]): string {
   if (items.length === 0) return '';
   if (items.length === 1) return items[0];
-  return `${items[0]} ve ${items[1]}`;
+  const hasInternalVe = items[0].includes(' ve ') || items[1].includes(' ve ');
+  return hasInternalVe ? `${items[0]} ile ${items[1]}` : `${items[0]} ve ${items[1]}`;
 }
 
 function capitalizeTr(text: string): string {

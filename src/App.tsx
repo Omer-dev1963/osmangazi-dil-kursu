@@ -74,6 +74,7 @@ export default function App() {
         >
           <StudentQuizPanel
             model={model}
+            dataset={dataset}
             onCompleteQuiz={(quizBinary, quizPred) => {
               setAnswers(quizBinary);
               setReferenceStudent(null);

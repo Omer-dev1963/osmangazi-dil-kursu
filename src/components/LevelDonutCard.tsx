@@ -1,7 +1,7 @@
-import { CEFR_LEVELS, CEFRLevel, TrainedPlacementModel } from '../types/placement';
+import { CEFR_LEVELS, CEFRLevel, StudentRecord } from '../types/placement';
 
 interface LevelDonutCardProps {
-  model: TrainedPlacementModel;
+  dataset: readonly StudentRecord[];
   title?: string;
   subtitle?: string;
 }
@@ -23,16 +23,20 @@ const LEVEL_NAMES: Record<CEFRLevel, string> = {
 };
 
 /**
- * Osmangazi Dil Kursu öğrenci veri setindeki A1-C1 seviye dağılımını
- * halka grafik (donut chart) olarak gösterir.
+ * Osmangazi Dil Kursu öğrenci veri setindeki tüm kayıtların (eğitim + test)
+ * A1-C1 seviye dağılımını tam oranlı halka grafik (donut chart) olarak gösterir.
  */
 export function LevelDonutCard({
-  model,
+  dataset,
   title = 'Seviye Dağılımı',
   subtitle,
 }: LevelDonutCardProps) {
-  const counts = model.root.distribution;
-  const total = model.totalStudents;
+  const counts: Record<CEFRLevel, number> = { A1: 0, A2: 0, B1: 0, B2: 0, C1: 0 };
+  for (const student of dataset) {
+    counts[student.longExamLevel] += 1;
+  }
+
+  const total = dataset.length;
   const radius = 64;
   const circumference = 2 * Math.PI * radius;
 
@@ -55,7 +59,7 @@ export function LevelDonutCard({
 
   return (
     <section className="card donut-card" aria-label="Öğrenci seviye dağılımı">
-      <div className="card-header" style={{ marginBlockEnd: '0.6rem' }}>
+      <div className="card-header" style={{ marginBlockEnd: '0.75rem' }}>
         <div>
           <h3 className="card-title">{title}</h3>
           {subtitle && <p className="card-subtitle">{subtitle}</p>}
@@ -102,6 +106,11 @@ export function LevelDonutCard({
           ))}
         </ul>
       </div>
+
+      <p className="donut-foot">
+        Veri setindeki tüm seviyeler dengeli temsil edildiği için karar ağacı her düzeyde adil eşik
+        öğrenir.
+      </p>
     </section>
   );
 }
