@@ -113,4 +113,20 @@ describe('CART Decision Tree & Osmangazi Placement Engine', () => {
     expect(imbModel.totalStudents).toBe(15);
     expect(imbModel.evaluation.testSize).toBeGreaterThan(0);
   });
+
+  it('prevents lucky-guess C1/B2 predictions when overall score is only 7/15 with missed foundations', () => {
+    // S1=1, S3=1, S7=1, S11=1, S13=1, S14=1, S15=1 (7 doğru, ama temel S2, S4, S5 yanlış!)
+    const luckySeven: Array<0 | 1> = [1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 1];
+    const pred = predictWithTree(model.root, luckySeven);
+
+    expect(pred.predictedLevel).not.toBe('C1');
+    expect(pred.predictedLevel).not.toBe('B2');
+    expect(['A2', 'B1']).toContain(pred.predictedLevel);
+    expect(pred.guardrailNote).toBeDefined();
+
+    // 7/15 ama temeller (S1, S2, S4, S5) sağlamsa en fazla B1 olabilir
+    const solidSeven: Array<0 | 1> = [1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1];
+    const predSolid = predictWithTree(model.root, solidSeven);
+    expect(['A2', 'B1']).toContain(predSolid.predictedLevel);
+  });
 });

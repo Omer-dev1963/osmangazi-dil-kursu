@@ -78,6 +78,8 @@ export interface DecisionStep {
 
 export interface PredictionResult {
   predictedLevel: CEFRLevel;
+  rawTreeLevel?: CEFRLevel;
+  guardrailNote?: string;
   confidence: number;
   distribution: LevelDistribution;
   leafSampleCount: number;
