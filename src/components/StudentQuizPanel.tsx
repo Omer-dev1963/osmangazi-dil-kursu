@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Award,
+  BookOpen,
   Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
   Clock3,
-  Copy,
   FileText,
   Flame,
   Gift,
@@ -15,9 +15,9 @@ import {
   HeartHandshake,
   Layers,
   Play,
+  Printer,
   RotateCcw,
   ShieldCheck,
-  Sliders,
   Sparkles,
   Users,
 } from 'lucide-react';
@@ -45,7 +45,13 @@ interface StoredProgress {
   lastLevel: string | null;
 }
 
+interface DraftState {
+  currentIdx: number;
+  selectedOptions: Array<number | null>;
+}
+
 const STORAGE_KEY = 'osmangazi_student_progress_v1';
+const DRAFT_STORAGE_KEY = 'osmangazi_quiz_draft_v1';
 
 const CONFETTI_PIECES = [
   { left: '6%', color: '#7c5cff', delay: '0s' },
@@ -86,6 +92,41 @@ function loadProgress(): StoredProgress {
   }
 }
 
+function loadDraft(): DraftState | null {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<DraftState>;
+    if (!Array.isArray(parsed.selectedOptions) || parsed.selectedOptions.length !== QUIZ_QUESTIONS.length) {
+      return null;
+    }
+    const cleanOptions = parsed.selectedOptions.map((v) =>
+      typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 3 ? v : null,
+    );
+    const hasAny = cleanOptions.some((v) => v !== null);
+    if (!hasAny) return null;
+    const idx =
+      typeof parsed.currentIdx === 'number' &&
+      Number.isInteger(parsed.currentIdx) &&
+      parsed.currentIdx >= 0 &&
+      parsed.currentIdx < QUIZ_QUESTIONS.length
+        ? parsed.currentIdx
+        : 0;
+    return { currentIdx: idx, selectedOptions: cleanOptions };
+  } catch {
+    return null;
+  }
+}
+
+function saveDraft(draft: DraftState | null): void {
+  try {
+    if (!draft) sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+    else sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+  } catch {
+    // Depolama kapalıysa sessizce yoksay
+  }
+}
+
 function shuffleChestOrder(): number[] {
   const arr = [0, 1, 2];
   for (let i = arr.length - 1; i > 0; i--) {
@@ -109,7 +150,8 @@ interface StudentQuizPanelProps {
   model: TrainedPlacementModel;
   dataset: readonly StudentRecord[];
   onCompleteQuiz: (answers: BinaryAnswer[], prediction: PredictionResult) => void;
-  onOpenCounselorMode: () => void;
+  onOpenStudentReport: () => void;
+  onOpenPrograms: () => void;
   onInspectInTree: (prediction: PredictionResult) => void;
 }
 
@@ -119,9 +161,11 @@ export function StudentQuizPanel({
   model,
   dataset,
   onCompleteQuiz,
-  onOpenCounselorMode,
+  onOpenStudentReport,
+  onOpenPrograms,
   onInspectInTree,
 }: StudentQuizPanelProps) {
+  const [savedDraft] = useState<DraftState | null>(() => loadDraft());
   const [phase, setPhase] = useState<QuizPhase>('intro');
   const [currentIdx, setCurrentIdx] = useState<number>(0);
   const [selectedOptions, setSelectedOptions] = useState<Array<number | null>>(() =>
@@ -130,7 +174,6 @@ export function StudentQuizPanel({
   const [pickedChestIdx, setPickedChestIdx] = useState<number | null>(null);
   const [chestOrder, setChestOrder] = useState<number[]>([0, 1, 2]);
   const [showReview, setShowReview] = useState(false);
-  const [copiedPromo, setCopiedPromo] = useState(false);
   const [progress, setProgress] = useState<StoredProgress>(() => loadProgress());
 
   const binaryAnswers: BinaryAnswer[] = useMemo(
@@ -159,23 +202,45 @@ export function StudentQuizPanel({
     }
   }, [phase]);
 
+  // Yarım kalan sınavı oturum içinde sakla
+  useEffect(() => {
+    if (phase === 'taking' && answeredCount > 0) {
+      saveDraft({ currentIdx, selectedOptions });
+    }
+  }, [phase, currentIdx, selectedOptions, answeredCount]);
+
   function startQuiz() {
+    saveDraft(null);
     setSelectedOptions(Array.from({ length: QUIZ_QUESTIONS.length }, () => null));
     setCurrentIdx(0);
     setPickedChestIdx(null);
     setShowReview(false);
-    setCopiedPromo(false);
     setChestOrder(shuffleChestOrder());
     setPhase('taking');
   }
 
-  function handleSelectOption(optIdx: number) {
-    const next = [...selectedOptions];
-    next[currentIdx] = optIdx;
-    setSelectedOptions(next);
+  function resumeDraft() {
+    if (!savedDraft) {
+      startQuiz();
+      return;
+    }
+    setSelectedOptions([...savedDraft.selectedOptions]);
+    setCurrentIdx(savedDraft.currentIdx);
+    setPickedChestIdx(null);
+    setShowReview(false);
+    setChestOrder(shuffleChestOrder());
+    setPhase('taking');
   }
 
-  function finishQuiz() {
+  const handleSelectOption = useCallback((optIdx: number) => {
+    setSelectedOptions((prev) => {
+      const next = [...prev];
+      next[currentIdx] = optIdx;
+      return next;
+    });
+  }, [currentIdx]);
+
+  const finishQuiz = useCallback(() => {
     const finalBinary: BinaryAnswer[] = QUIZ_QUESTIONS.map((q, idx) =>
       selectedOptions[idx] === q.correctIndex ? 1 : 0,
     );
@@ -190,17 +255,41 @@ export function StudentQuizPanel({
     };
     setProgress(updated);
     saveProgress(updated);
+    saveDraft(null);
     onCompleteQuiz(finalBinary, finalPred);
     setPhase('result');
-  }
+  }, [selectedOptions, model.root, progress, onCompleteQuiz]);
 
-  function handleNextOrFinish() {
+  const handleNextOrFinish = useCallback(() => {
+    if (selectedOptions[currentIdx] === null) return;
     if (currentIdx < QUIZ_QUESTIONS.length - 1) {
       setCurrentIdx((prev) => prev + 1);
     } else {
       finishQuiz();
     }
-  }
+  }, [selectedOptions, currentIdx, finishQuiz]);
+
+  // Sınav sırasında klavye kısayolları: A/B/C/D veya 1-4 ile şık seç, Enter ile ilerle
+  useEffect(() => {
+    if (phase !== 'taking') return;
+    function onKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+        return;
+      }
+      const key = e.key.toUpperCase();
+      if (key === '1' || key === 'A') handleSelectOption(0);
+      else if (key === '2' || key === 'B') handleSelectOption(1);
+      else if (key === '3' || key === 'C') handleSelectOption(2);
+      else if (key === '4' || key === 'D') handleSelectOption(3);
+      else if (e.key === 'Enter' && selectedOptions[currentIdx] !== null) {
+        e.preventDefault();
+        handleNextOrFinish();
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [phase, currentIdx, selectedOptions, handleSelectOption, handleNextOrFinish]);
 
   function pickChest(slotIndex: number) {
     if (pickedChestIdx !== null) return;
@@ -214,41 +303,14 @@ export function StudentQuizPanel({
     saveProgress(updated);
   }
 
-  async function copyCode(code: string) {
-    let ok = false;
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      try {
-        await navigator.clipboard.writeText(code);
-        ok = true;
-      } catch {
-        ok = false;
-      }
-    }
-    if (!ok) {
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = code;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        ok = document.execCommand('copy');
-        document.body.removeChild(ta);
-      } catch {
-        ok = false;
-      }
-    }
-    if (ok) {
-      setCopiedPromo(true);
-      setTimeout(() => setCopiedPromo(false), 2000);
-    }
-  }
-
   if (phase === 'intro') {
-    const savedPct = Math.round((1 - model.evaluation.averageQuestionsAsked / 60) * 100);
+    const draftAnswered = savedDraft
+      ? savedDraft.selectedOptions.filter((v) => v !== null).length
+      : 0;
+
     return (
       <div className="panel-inner">
-        {/* Koyu Gece Mavisi + Londra/İngilizce 3D İllüstrasyonlu Akademi Hero */}
+        {/* Koyu Gece Mavisi + Londra/İngilizce 3D İllüstrasyonlu Öğrenci Hero */}
         <section className="hero-banner" aria-label="Osmangazi İngilizce Seviye Testi">
           <div className="hero-glow hero-glow-violet" aria-hidden="true" />
           <div className="hero-glow hero-glow-cyan" aria-hidden="true" />
@@ -262,9 +324,9 @@ export function StudentQuizPanel({
               İngilizce Seviyeni <span className="text-gradient">15 Akıllı Soruda</span> Keşfet
             </h2>
             <p className="hero-lead">
-              60 soruluk yorucu yerleştirme sınavları yerine gerçek verilerle eğitilmiş Karar Ağacı
-              modeliyle seviyeni dakikalar içinde ölç; dijital CEFR belgeni, 3 cümlelik kişisel koç
-              raporunu ve sınav sonu sürpriz ödülünü al.
+              60 soruluk yorucu sınavlarla vakit kaybetme — A1 başlangıçtan C1 ileri düzeye kadar
+              seçilmiş 15 soruda İngilizce seviyeni hemen öğren, dijital CEFR belgeni ve konu bazlı
+              kişisel karneni al.
             </p>
 
             <div className="hero-features" aria-label="Sınav özellikleri">
@@ -294,13 +356,23 @@ export function StudentQuizPanel({
                 <Play size={17} aria-hidden="true" />
                 <span>Kendini Test Et — Hemen Başla</span>
               </button>
+              {draftAnswered > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-hero-secondary btn-lg"
+                  onClick={resumeDraft}
+                >
+                  <RotateCcw size={16} aria-hidden="true" />
+                  <span>Kaldığın Yerden Devam ({draftAnswered}/15)</span>
+                </button>
+              )}
               <button
                 type="button"
                 className="btn btn-hero-secondary btn-lg"
-                onClick={onOpenCounselorMode}
+                onClick={onOpenPrograms}
               >
-                <Sliders size={16} aria-hidden="true" />
-                <span>Danışmanlık &amp; İstatistikler</span>
+                <BookOpen size={16} aria-hidden="true" />
+                <span>Eğitim Programlarını İncele</span>
               </button>
             </div>
           </div>
@@ -311,6 +383,10 @@ export function StudentQuizPanel({
                 src={heroLondonImg}
                 alt="Açık İngilizce kitaptan yükselen Londra silüeti, ses dalgaları ve kulaklık illüstrasyonu"
                 className="hero-photo"
+                width={960}
+                height={720}
+                decoding="async"
+                fetchPriority="high"
               />
               <div className="hero-float-badge badge-top" aria-hidden="true">
                 <span className="pulse-dot" />
@@ -318,44 +394,44 @@ export function StudentQuizPanel({
               </div>
               <div className="hero-float-badge badge-bottom" aria-hidden="true">
                 <Award size={15} />
-                <span>%{(model.evaluation.withinOneAccuracy * 100).toFixed(0)} Sınav Uyuşması</span>
+                <span>A1 → C1 Dijital Belge</span>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Kurumsal Güven Şeridi */}
-        <div className="trust-strip" aria-label="Akademik güven göstergeleri">
+        {/* Öğrenci Güven Şeridi (Teknik jargondan tamamen arındırılmış) */}
+        <div className="trust-strip" aria-label="Akademi güvenceleri">
           <span>
             <ShieldCheck size={15} aria-hidden="true" />
             Avrupa Ortak Dil Çerçevesi (CEFR A1–C1)
           </span>
           <span>
             <CheckCircle2 size={15} aria-hidden="true" />
-            {model.totalStudents} Öğrenci Uzun Sınav Doğrulaması
+            Ücretsiz &amp; Kayıtsız Seviye Ölçümü
           </span>
           <span>
-            <GitBranch size={15} aria-hidden="true" />
-            Şeffaf CART Karar Ağacı Motoru
+            <ClipboardCheck size={15} aria-hidden="true" />
+            Konu Bazlı Eksik Analizi
           </span>
           <span>
             <Award size={15} aria-hidden="true" />
-            Anında Dijital Seviye Belgesi
+            Yazdırılabilir Dijital Seviye Belgesi
           </span>
         </div>
 
         {/* Canlı İngilizce & Telaffuz Önizlemesi */}
         <EnglishPreviewCard />
 
-        {/* 3'lü Parlak İstatistik Satırı (Neon İkon + Sparkline) */}
-        <section className="stat-row-3" aria-label="Osmangazi seviye tespit özeti">
+        {/* 3'lü Öğrenci Odaklı Özet Satırı */}
+        <section className="stat-row-3" aria-label="Osmangazi seviye tespit özellikleri">
           <article className="stat-card stat-purple">
             <span className="stat-tile" aria-hidden="true">
               <Users size={22} />
             </span>
             <div className="stat-content">
-              <span className="stat-label">Kayıtlı Öğrenci Verisi</span>
-              <strong className="stat-value mono">{model.totalStudents}</strong>
+              <span className="stat-label">Kayıtlı Öğrenci Profili</span>
+              <strong className="stat-value mono">{dataset.length}</strong>
             </div>
             <svg className="stat-spark" viewBox="0 0 96 40" aria-hidden="true">
               <defs>
@@ -383,10 +459,9 @@ export function StudentQuizPanel({
               <CheckCircle2 size={22} />
             </span>
             <div className="stat-content">
-              <span className="stat-label">Uzun Sınav Uyuşması</span>
+              <span className="stat-label">Ölçülen Temel Beceri</span>
               <strong className="stat-value mono">
-                %{(model.evaluation.withinOneAccuracy * 100).toFixed(0)}
-                <small> (±1)</small>
+                4 <small>Alan</small>
               </strong>
             </div>
             <svg className="stat-spark" viewBox="0 0 96 40" aria-hidden="true">
@@ -415,10 +490,9 @@ export function StudentQuizPanel({
               <Layers size={22} />
             </span>
             <div className="stat-content">
-              <span className="stat-label">Soru Tasarrufu</span>
+              <span className="stat-label">Seviye Skalası</span>
               <strong className="stat-value mono">
-                %{savedPct}
-                <small> ({model.evaluation.averageQuestionsAsked.toFixed(1)}/60)</small>
+                A1–C1 <small>(5 Kur)</small>
               </strong>
             </div>
             <svg className="stat-spark" viewBox="0 0 96 40" aria-hidden="true">
@@ -443,19 +517,18 @@ export function StudentQuizPanel({
           </article>
         </section>
 
-        {/* Alt Bölüm: Sınav Akışı & 4 Beceri + 260 Öğrenci Seviye Dağılımı */}
+        {/* Alt Bölüm: Sınav Akışı & 4 Beceri + Öğrenci Seviye Dağılımı */}
         <div className="landing-split">
           <section className="card">
             <div className="card-header">
               <div>
                 <h3 className="card-title">Sınav Nasıl İşliyor?</h3>
                 <p className="card-subtitle">
-                  Odaklı 15 soruluk İngilizce testi, şeffaf yapay zekâ analizi ve anında sınıf önerisi.
+                  Dikkat dağıtmayan 15 soruluk İngilizce testi, konu bazlı eksik karnesi ve anında
+                  sınıf önerisi.
                 </p>
               </div>
-              <span className="pill pill-accent mono">
-                Birebir: %{(model.evaluation.exactAccuracy * 100).toFixed(1)}
-              </span>
+              <span className="pill pill-accent">2–4 Dakika</span>
             </div>
 
             <ol className="steps-clean">
@@ -472,20 +545,20 @@ export function StudentQuizPanel({
               <li>
                 <span className="step-num">02</span>
                 <div>
-                  <strong>CART Karar Ağacı &amp; Puan Tutarlılık Analizi</strong>
+                  <strong>Anında CEFR Seviye Tespiti &amp; Konu Eksiği Karnesi</strong>
                   <p>
-                    Yanıtların 260 öğrencilik 60 soruluk uzun sınav verisiyle eğitilmiş ağaçtan
-                    geçerek güvenilir CEFR seviyeni hesaplar.
+                    Yanıtların anında analiz edilir; hangi konularda sağlam olduğun ve hangilerini
+                    tekrar etmen gerektiği tek tek çıkarılır.
                   </p>
                 </div>
               </li>
               <li>
                 <span className="step-num">03</span>
                 <div>
-                  <strong>Dijital Seviye Belgesi, 3 Cümlelik Koç Yorumu &amp; Ödül Sandığı</strong>
+                  <strong>Dijital Seviye Belgesi, 3 Cümlelik Koç Yorumu &amp; Çalışma Sandığı</strong>
                   <p>
-                    Sonuç ekranında sana özel beceri karneni, dostane koç raporunu ve 3 sürpriz
-                    ödül sandığından birini açarsın.
+                    Sonuç ekranında yazdırılabilir seviyeni, sana özel dostane koç raporunu ve 3
+                    eğitim ödülü sandığından birini açarsın.
                   </p>
                 </div>
               </li>
@@ -513,8 +586,8 @@ export function StudentQuizPanel({
 
           <LevelDonutCard
             dataset={dataset}
-            title="Seviye Dağılımı"
-            subtitle="Kayıtlı 260 öğrencinin 60 soruluk sınav profili"
+            title="Öğrenci Seviye Dağılımı"
+            subtitle="Osmangazi Dil Kursu’ndaki mevcut sınıfların A1–C1 dağılımı"
           />
         </div>
       </div>
@@ -546,7 +619,6 @@ export function StudentQuizPanel({
             </div>
           </div>
 
-          {/* 15 Segmentli Parlak Neon İlerleme Şeridi */}
           <div
             className="seg-progress"
             role="progressbar"
@@ -604,6 +676,10 @@ export function StudentQuizPanel({
               <span>Önceki</span>
             </button>
 
+            <span className="exam-kbd-hint">
+              Kısayol: <kbd>A</kbd>–<kbd>D</kbd> seç · <kbd>Enter</kbd> ilerle
+            </span>
+
             <button
               type="button"
               className="btn btn-primary btn-lg btn-glow"
@@ -619,7 +695,7 @@ export function StudentQuizPanel({
     );
   }
 
-  // RESULT PHASE — Prestijli Dijital CEFR Belgesi, 3 Cümlelik Koç Yorumu & 3 Sürpriz Ödül Sandığı
+  // RESULT PHASE — Yazdırılabilir Dijital CEFR Belgesi, 3 Cümlelik Koç Yorumu & 3 Eğitim Ödülü Sandığı
   const info = CEFR_INFO[prediction.predictedLevel];
   const wonReward = pickedChestIdx !== null ? CHEST_REWARDS[chestOrder[pickedChestIdx]] : null;
   const certCode = `OSM-2026-${prediction.predictedLevel}-${String(report.correctCount).padStart(2, '0')}`;
@@ -627,7 +703,7 @@ export function StudentQuizPanel({
   return (
     <div className="panel-inner">
       <section className="result-banner anim-fade-slide">
-        <div className="confetti-layer" aria-hidden="true">
+        <div className="confetti-layer no-print" aria-hidden="true">
           {CONFETTI_PIECES.map((piece, idx) => (
             <span
               key={idx}
@@ -669,25 +745,23 @@ export function StudentQuizPanel({
               </div>
               <h2>{report.headline}</h2>
               <p className="result-meta">
-                Önerilen Sınıf: <strong>{info.recommendedGroup}</strong> ({info.weeklyHours}) ·
-                Model Güveni:{' '}
-                <strong className="mono">%{(prediction.confidence * 100).toFixed(0)}</strong>
+                Önerilen Sınıf: <strong>{info.recommendedGroup}</strong> ({info.weeklyHours})
               </p>
             </div>
           </div>
 
-          <div className="toolbar">
-            <button type="button" className="btn btn-primary btn-glow" onClick={onOpenCounselorMode}>
+          <div className="toolbar no-print">
+            <button type="button" className="btn btn-primary btn-glow" onClick={onOpenStudentReport}>
               <ClipboardCheck size={16} aria-hidden="true" />
               <span>Konu Eksiklerim &amp; Karne</span>
             </button>
             <button
               type="button"
               className="btn btn-hero-secondary"
-              onClick={() => onInspectInTree(prediction)}
+              onClick={() => window.print()}
             >
-              <GitBranch size={15} aria-hidden="true" />
-              <span>Karar Ağacında Gör</span>
+              <Printer size={15} aria-hidden="true" />
+              <span>Belgeyi Yazdır / PDF</span>
             </button>
             <button type="button" className="btn btn-hero-secondary" onClick={startQuiz}>
               <RotateCcw size={15} aria-hidden="true" />
@@ -711,36 +785,22 @@ export function StudentQuizPanel({
         <p className="coach-message-text">{report.message}</p>
         {prediction.guardrailNote && (
           <p className="coach-guardrail">
-            <strong>Tutarlılık Notu:</strong> {prediction.guardrailNote}
+            <strong>Değerlendirme Notu:</strong> {prediction.guardrailNote}
           </p>
         )}
       </section>
 
-      {/* Sınav Sonu Sürpriz Ödül Sandığı */}
-      <section className="card" aria-label="Sınav sonu sürpriz ödül sandığı">
+      {/* Sınav Sonu Sürpriz Çalışma & Rozet Sandığı (Ticari İndirimsiz, Tamamen Eğitsel) */}
+      <section className="card no-print" aria-label="Sınav sonu sürpriz çalışma sandığı">
         <div className="card-header">
           <div>
-            <h3 className="card-title">Sınavını Tamamladın — Sürpriz Ödül Sandığını Seç!</h3>
+            <h3 className="card-title">Sınavını Tamamladın — Sürpriz Çalışma Sandığını Seç!</h3>
             <p className="card-subtitle" aria-live="polite">
               {pickedChestIdx === null
-                ? '3 kapalı sandıktan birini aç; Osmangazi Dil Kursu sürprizini ve bonus XP puanını kap!'
-                : `Tebrikler! "${wonReward?.title ?? ''}" ödülünü kazandın; kodu danışmanımıza göstererek hemen kullanabilirsin.`}
+                ? '3 kapalı sandıktan birini aç; bonus XP puanı ve sana özel İngilizce çalışma rehberini hemen kazan!'
+                : `Tebrikler! "${wonReward?.title ?? ''}" rehberini ve +${wonReward?.bonusXp ?? 0} bonus XP kazandın.`}
             </p>
           </div>
-          {wonReward && (
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => copyCode(wonReward.promoCode)}
-            >
-              {copiedPromo ? (
-                <Check size={15} aria-hidden="true" />
-              ) : (
-                <Copy size={15} aria-hidden="true" />
-              )}
-              <span className="mono">{copiedPromo ? 'Kod Kopyalandı!' : wonReward.promoCode}</span>
-            </button>
-          )}
         </div>
 
         <div className="chest-grid">
@@ -772,16 +832,21 @@ export function StudentQuizPanel({
                     </span>
                     <strong style={{ fontSize: '0.96rem' }}>{reward.title}</strong>
                     <span className="chest-sub">{reward.description}</span>
-                    {isWinner && <span className="pill pill-accent mono">{reward.promoCode}</span>}
                   </>
                 )}
               </button>
             );
           })}
         </div>
+
+        {wonReward && (
+          <div className="chest-tip-box anim-fade-slide">
+            <strong>{wonReward.badge}:</strong> {wonReward.studyTip}
+          </div>
+        )}
       </section>
 
-      {/* Beceri Dağılımı + Karar Ağacı Güven Özeti */}
+      {/* Beceri Karnesi + Sonraki Adım Kartı */}
       <div className="two-col-grid">
         <div className="card">
           <h3 className="card-title" style={{ marginBlockEnd: '0.9rem' }}>
@@ -806,32 +871,35 @@ export function StudentQuizPanel({
         </div>
 
         <div className="card">
-          <h3 className="card-title" style={{ marginBlockEnd: '0.9rem' }}>
-            Seviye Olasılık Dağılımı ({prediction.questionsUsedCount} Kritik Soru)
+          <h3 className="card-title" style={{ marginBlockEnd: '0.45rem' }}>
+            Senin İçin Sonraki Adım
           </h3>
-          <div className="dist-bars">
-            {CEFR_LEVELS.map((lvl) => {
-              const count = prediction.distribution[lvl];
-              const pct =
-                prediction.leafSampleCount > 0 ? (count / prediction.leafSampleCount) * 100 : 0;
-              return (
-                <div key={lvl} className="dist-row">
-                  <span className={`cefr-badge cefr-${lvl}`}>{lvl}</span>
-                  <div className="bar-track" aria-hidden="true">
-                    <div className="bar-fill" style={{ width: `${pct}%` }} />
-                  </div>
-                  <span className="mono" style={{ textAlign: 'end', color: 'var(--text-muted)' }}>
-                    %{pct.toFixed(0)}
-                  </span>
-                </div>
-              );
-            })}
+          <p className="card-subtitle" style={{ marginBlockEnd: '0.95rem' }}>
+            <strong>{info.recommendedGroup}</strong> programımız ({info.weeklyHours}) mevcut
+            seviyene en uygun başlangıç noktasıdır.
+          </p>
+          <p style={{ margin: '0 0 1rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+            {info.summary}
+          </p>
+          <div className="toolbar no-print">
+            <button type="button" className="btn btn-primary btn-sm" onClick={onOpenPrograms}>
+              <BookOpen size={15} aria-hidden="true" />
+              <span>Program Detayı &amp; Görüşme Notu</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => onInspectInTree(prediction)}
+            >
+              <GitBranch size={15} aria-hidden="true" />
+              <span>Karar Ağacında Gör (YZ Paneli)</span>
+            </button>
           </div>
         </div>
       </div>
 
       {/* İsteğe Bağlı Soru Bazlı Cevap Anahtarı */}
-      <div className="card">
+      <div className="card no-print">
         <div className="toolbar" style={{ justifyContent: 'space-between' }}>
           <div>
             <h3 className="card-title">Soru Bazlı Yanıt Analizi</h3>

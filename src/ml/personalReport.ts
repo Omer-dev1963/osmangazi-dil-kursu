@@ -14,7 +14,7 @@ export interface RewardOption {
   badge: string;
   description: string;
   bonusXp: number;
-  promoCode: string;
+  studyTip: string;
 }
 
 export interface PersonalReport {
@@ -32,28 +32,28 @@ export interface PersonalReport {
 
 export const CHEST_REWARDS: readonly RewardOption[] = [
   {
-    id: 'speaking-pass',
-    title: '1 Ücretsiz Speaking Club Dersi',
-    badge: 'Popüler Ödül',
-    description: 'Osmangazi Dil Kursu hafta sonu İngilizce konuşma kulübüne ücretsiz misafir katılım hakkı.',
-    bonusXp: 75,
-    promoCode: 'OSMAN-SPEAK1',
-  },
-  {
-    id: 'early-discount',
-    title: 'İlk Kurda %15 Seviye Testi İndirimi',
-    badge: 'Sürpriz Fırsat',
-    description: 'Bu sonucu kurs danışmanına gösterdiğinde ilk dönem kaydında %15 indirim uygulanır.',
-    bonusXp: 100,
-    promoCode: 'OSMAN-TEST15',
-  },
-  {
-    id: 'coach-session',
-    title: '20 Dk Birebir Eğitmen Koçluğu',
-    badge: 'Özel Destek',
-    description: 'Zayıf çıktığın konulara göre eğitmenle ücretsiz 20 dakikalık kişisel çalışma planı seansı.',
+    id: 'weekly-plan',
+    title: '7 Günlük Mini Çalışma Rotası',
+    badge: 'Çalışma Rehberi',
+    description: 'Eksik çıktığın konuları günde 15 dakikalık kısa tekrarlarla kapatman için kişisel mini plan.',
     bonusXp: 90,
-    promoCode: 'OSMAN-KOC20',
+    studyTip: '1–2. Gün: Yanlış yaptığın 2 temel kuralı 5 örnek cümleyle yaz · 3–5. Gün: Günde 10 dk İngilizce kısa okuma + sesli tekrar · 6–7. Gün: Testi tekrar çözüp ilerlemeni ölç.',
+  },
+  {
+    id: 'golden-patterns',
+    title: 'Sık Karıştırılan 4 Altın Kalıp',
+    badge: 'Cep Rehberi',
+    description: 'Sınavlarda en çok puan kaybettiren 4 temel İngilizce kuralı tek bakışta özetleyen bilgi kartı.',
+    bonusXp: 80,
+    studyTip: 'since + başlangıç (2019) / for + süre (3 years) · despite + isim / although + cümle · on + gün (Friday) / at + saat · Not only + yardımcı fiil + özne.',
+  },
+  {
+    id: 'speaking-starter',
+    title: 'Akıcı Konuşma Başlangıç Kartı',
+    badge: 'Akıcılık Rozeti',
+    description: 'Günlük İngilizce diyaloglara doğal ve özgüvenli başlamak için seçilmiş pratik kalıplar.',
+    bonusXp: 100,
+    studyTip: 'Nazik kabul: "That sounds lovely!" · Fikir ekleme: "From my perspective..." · Zaman kazanma: "That is an interesting question, let me think..."',
   },
 ] as const;
 

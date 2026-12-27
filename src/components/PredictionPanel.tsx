@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AlertCircle,
   Check,
   CheckCircle2,
-  ClipboardCheck,
   Copy,
   GitBranch,
   ListChecks,
@@ -11,7 +10,6 @@ import {
   Play,
   RotateCcw,
   Shuffle,
-  Sliders,
   Undo2,
   Users,
   XCircle,
@@ -35,44 +33,37 @@ export interface StudentQuizSubmission {
   prediction: PredictionResult;
 }
 
-type AdvisorMode = 'report' | 'sim15' | 'adaptive';
+type AdvisorSimMode = 'sim15' | 'adaptive';
 type ReportFilter = 'all' | 'wrong' | 'correct';
 
 interface PredictionPanelProps {
+  scope: 'student' | 'advisor';
   model: TrainedPlacementModel;
   dataset: readonly StudentRecord[];
   studentSubmission: StudentQuizSubmission | null;
   answers: BinaryAnswer[];
   referenceStudent: StudentRecord | null;
-  openSimulatorSignal: number;
   onChangeAnswers: (next: BinaryAnswer[], refStudent: StudentRecord | null) => void;
   onInspectInTree: (prediction: PredictionResult) => void;
   onStartQuiz: () => void;
 }
 
 export function PredictionPanel({
+  scope,
   model,
   dataset,
   studentSubmission,
   answers,
   referenceStudent,
-  openSimulatorSignal,
   onChangeAnswers,
   onInspectInTree,
   onStartQuiz,
 }: PredictionPanelProps) {
-  const [mode, setMode] = useState<AdvisorMode>('report');
+  const [simMode, setSimMode] = useState<AdvisorSimMode>('sim15');
   const [reportFilter, setReportFilter] = useState<ReportFilter>('all');
   const [adaptiveMap, setAdaptiveMap] = useState<Partial<Record<number, BinaryAnswer>>>({});
   const [adaptiveHistory, setAdaptiveHistory] = useState<number[]>([]);
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
-
-  // Başka bir sekmeden "Öğrenciyi İncele" ile gelindiyse simülasyon görünümünü aç
-  useEffect(() => {
-    if (openSimulatorSignal > 0) {
-      setMode('sim15');
-    }
-  }, [openSimulatorSignal]);
 
   const levelCohortStats = useMemo(() => {
     const counts: Record<CEFRLevel, number> = { A1: 0, A2: 0, B1: 0, B2: 0, C1: 0 };
@@ -94,9 +85,9 @@ export function PredictionPanel({
   );
 
   const activePrediction: PredictionResult | null =
-    mode === 'report'
+    scope === 'student'
       ? studentSubmission?.prediction ?? null
-      : mode === 'sim15'
+      : simMode === 'sim15'
         ? simPrediction
         : adaptiveWalk.done
           ? adaptiveWalk.result
@@ -105,9 +96,9 @@ export function PredictionPanel({
   const pathQuestionSet = useMemo(() => {
     const set = new Set<number>();
     const steps =
-      mode === 'report'
+      scope === 'student'
         ? studentSubmission?.prediction.path ?? []
-        : mode === 'sim15'
+        : simMode === 'sim15'
           ? simPrediction.path
           : adaptiveWalk.done
             ? adaptiveWalk.result.path
@@ -116,7 +107,7 @@ export function PredictionPanel({
       set.add(step.questionIndex);
     }
     return set;
-  }, [mode, studentSubmission, simPrediction, adaptiveWalk]);
+  }, [scope, studentSubmission, simMode, simPrediction, adaptiveWalk]);
 
   const simCorrectTotal = answers.reduce<number>((sum, val) => sum + val, 0);
   const studentCorrectTotal = studentSubmission
@@ -132,7 +123,7 @@ export function PredictionPanel({
 
   function loadStudentPreset(record: StudentRecord) {
     onChangeAnswers([...record.answers], record);
-    setMode('sim15');
+    setSimMode('sim15');
   }
 
   function loadRandomStudent() {
@@ -166,18 +157,22 @@ export function PredictionPanel({
     setAdaptiveHistory([]);
   }
 
-  async function copyCounselorSummary(prediction: PredictionResult) {
+  async function copySummary(prediction: PredictionResult) {
     const info = CEFR_INFO[prediction.predictedLevel];
     const trace = prediction.path
       .map((s) => `${QUESTIONS[s.questionIndex].code}=${s.answer === 1 ? 'Doğru' : 'Yanlış'}`)
       .join(' -> ');
 
     const text = [
-      `Osmangazi Dil Kursu — Danışmanlık & Seviye Raporu`,
-      `Tahmin Edilen Seviye: ${prediction.predictedLevel} (${info.title})`,
+      `Osmangazi Dil Kursu — Seviye Raporu`,
+      `Belirlenen Seviye: ${prediction.predictedLevel} (${info.title})`,
       `Önerilen Sınıf: ${info.recommendedGroup} (${info.weeklyHours})`,
-      `Model Güven Oranı: %${(prediction.confidence * 100).toFixed(0)} (${prediction.leafSampleCount} benzer öğrenci)`,
-      `Karar Yolu (${prediction.questionsUsedCount} soru): ${trace}`,
+      ...(scope === 'advisor'
+        ? [
+            `Model Güven Oranı: %${(prediction.confidence * 100).toFixed(0)} (${prediction.leafSampleCount} benzer öğrenci)`,
+            `Karar Yolu (${prediction.questionsUsedCount} soru): ${trace}`,
+          ]
+        : [`Doğru Sayısı: ${studentCorrectTotal} / 15`]),
     ].join('\n');
 
     let ok = false;
@@ -212,7 +207,7 @@ export function PredictionPanel({
 
   const levelInfo = activePrediction ? CEFR_INFO[activePrediction.predictedLevel] : null;
   const exactRefMatch =
-    mode === 'sim15' && referenceStudent && activePrediction
+    scope === 'advisor' && simMode === 'sim15' && referenceStudent && activePrediction
       ? referenceStudent.longExamLevel === activePrediction.predictedLevel
       : null;
 
@@ -226,102 +221,105 @@ export function PredictionPanel({
 
   return (
     <div className="panel-inner">
-      {/* Kursumuzda Seviyelere Göre Öğrenci İstatistik Şeridi */}
-      <section className="card cohort-card" aria-label="Osmangazi Dil Kursu seviye istatistikleri">
-        <div className="card-header" style={{ marginBlockEnd: '0.85rem' }}>
-          <div>
-            <h3 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Users size={18} color="var(--cyan)" aria-hidden="true" />
-              Osmangazi&apos;de Seviyelere Göre Mevcut Öğrenci Dağılımı
-            </h3>
-            <p className="card-subtitle">
-              {activePrediction && activeLevelCohortCount !== null
-                ? `Senin düzeyin olan ${activePrediction.predictedLevel} seviyesinde şu an ${activeLevelCohortCount} öğrencimiz (%${activeLevelCohortPct}) yer alıyor.`
-                : `Kayıtlı ${levelCohortStats.total} öğrencimizin A1–C1 düzeylerine dağılımı — seviyene uygun grup her dönem açılır.`}
-            </p>
+      {/* Öğrenci görünümünde kursun seviye istatistikleri */}
+      {scope === 'student' && (
+        <section className="card cohort-card" aria-label="Osmangazi Dil Kursu seviye dağılımı">
+          <div className="card-header" style={{ marginBlockEnd: '0.85rem' }}>
+            <div>
+              <h3 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Users size={18} color="var(--cyan)" aria-hidden="true" />
+                Osmangazi&apos;de Seviyelere Göre Öğrenci Dağılımı
+              </h3>
+              <p className="card-subtitle">
+                {activePrediction && activeLevelCohortCount !== null
+                  ? `Senin düzeyin olan ${activePrediction.predictedLevel} seviyesinde şu an ${activeLevelCohortCount} öğrencimiz (%${activeLevelCohortPct}) eğitim alıyor.`
+                  : `Kayıtlı ${levelCohortStats.total} öğrencimizin A1–C1 düzeylerine dağılımı — seviyene uygun sınıf her dönem açılır.`}
+              </p>
+            </div>
+            <span className="pill pill-accent mono">{levelCohortStats.total} Öğrenci</span>
           </div>
-          <span className="pill pill-accent mono">{levelCohortStats.total} Aktif Veri</span>
-        </div>
 
-        <div className="cohort-grid">
-          {CEFR_LEVELS.map((lvl) => {
-            const count = levelCohortStats.counts[lvl];
-            const pct =
-              levelCohortStats.total > 0 ? Math.round((count / levelCohortStats.total) * 100) : 0;
-            const isActive = activePrediction?.predictedLevel === lvl;
-            return (
-              <div key={lvl} className={`cohort-tile ${isActive ? 'is-active' : ''}`}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span className={`cefr-badge cefr-${lvl}`}>{lvl}</span>
-                  {isActive && <span className="pill pill-mint" style={{ fontSize: '0.7rem', padding: '0.12rem 0.45rem' }}>Senin Seviyen</span>}
+          <div className="cohort-grid">
+            {CEFR_LEVELS.map((lvl) => {
+              const count = levelCohortStats.counts[lvl];
+              const pct =
+                levelCohortStats.total > 0 ? Math.round((count / levelCohortStats.total) * 100) : 0;
+              const isActive = activePrediction?.predictedLevel === lvl;
+              return (
+                <div key={lvl} className={`cohort-tile ${isActive ? 'is-active' : ''}`}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span className={`cefr-badge cefr-${lvl}`}>{lvl}</span>
+                    {isActive && (
+                      <span
+                        className="pill pill-mint"
+                        style={{ fontSize: '0.7rem', padding: '0.12rem 0.45rem' }}
+                      >
+                        Senin Seviyen
+                      </span>
+                    )}
+                  </div>
+                  <strong className="mono cohort-count">
+                    {count} <small>öğrenci</small>
+                  </strong>
+                  <div className="bar-track" aria-hidden="true">
+                    <div className="bar-fill" style={{ width: `${pct}%` }} />
+                  </div>
+                  <span className="kpi-hint">
+                    %{pct} · {CEFR_INFO[lvl].recommendedGroup}
+                  </span>
                 </div>
-                <strong className="mono cohort-count">
-                  {count} <small>öğrenci</small>
-                </strong>
-                <div className="bar-track" aria-hidden="true">
-                  <div className="bar-fill" style={{ width: `${pct}%` }} />
-                </div>
-                <span className="kpi-hint">%{pct} · {CEFR_INFO[lvl].recommendedGroup}</span>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <div className="card">
         <div className="card-header">
           <div>
             <h2 className="card-title">
-              {mode === 'report'
+              {scope === 'student'
                 ? 'Kişisel Sınav Karnen & Konu Eksik Analizi'
-                : mode === 'sim15'
-                  ? 'Danışman Simülasyonu (Örnek 301 / 302)'
-                  : 'Uyarlanabilir Hızlı Görüşme (3–5 Soru)'}
+                : simMode === 'sim15'
+                  ? 'Danışman Hızlı Seviye Tahmini (15 Soru · Örnek 301/302)'
+                  : 'Uyarlanabilir Kısa Görüşme (3–5 Soru)'}
             </h2>
             <p className="card-subtitle">
-              {mode === 'report'
-                ? '15 soruluk sınavındaki doğru (yeşil) ve yanlış (kırmızı) yanıtların burada kilitli olarak gösterilir; her yanlış soruda konuna özel eksik açıklaması yer alır.'
-                : mode === 'sim15'
-                  ? 'Eğitmen ve danışman testleri için örnek kayıtları (301/302) veya özel yanıt senaryolarını deneyebilirsiniz.'
-                  : 'Karar ağacının yalnızca 3–5 kritik soruyla nasıl seviye tahmin ettiğini canlı deneyimleyin.'}
+              {scope === 'student'
+                ? '15 soruluk sınavındaki doğru (yeşil) ve yanlış (kırmızı) yanıtların burada kilitli olarak saklanır; her yanlış soruda hangi konuda eksiğin olduğu açıklanır.'
+                : simMode === 'sim15'
+                  ? '60 soruluk uzun sınav yerine 15 soruluk yanıt vektöründen anında A1–C1 seviye tahmini yapın; müşteri dosyasındaki 301 ve 302 kayıtlarını tek tıkla test edin.'
+                  : 'Karar ağacının yalnızca en ayırt edici 3–5 soruyu sorarak öğrenci seviyesini nasıl belirlediğini canlı deneyin.'}
             </p>
           </div>
 
-          <div className="segmented" role="group" aria-label="Danışmanlık görünüm modu">
-            <button
-              type="button"
-              className="segmented-btn"
-              aria-pressed={mode === 'report'}
-              onClick={() => setMode('report')}
-            >
-              <ClipboardCheck size={15} aria-hidden="true" />
-              <span>Sınav Karnem</span>
-            </button>
-            <button
-              type="button"
-              className="segmented-btn"
-              aria-pressed={mode === 'sim15'}
-              onClick={() => setMode('sim15')}
-            >
-              <Sliders size={15} aria-hidden="true" />
-              <span>Simülasyon</span>
-            </button>
-            <button
-              type="button"
-              className="segmented-btn"
-              aria-pressed={mode === 'adaptive'}
-              onClick={() => setMode('adaptive')}
-            >
-              <Zap size={15} aria-hidden="true" />
-              <span>3–5 Soru</span>
-            </button>
-          </div>
+          {scope === 'advisor' && (
+            <div className="segmented" role="group" aria-label="Danışman test modu">
+              <button
+                type="button"
+                className="segmented-btn"
+                aria-pressed={simMode === 'sim15'}
+                onClick={() => setSimMode('sim15')}
+              >
+                <ListChecks size={15} aria-hidden="true" />
+                <span>15 Soruluk Giriş</span>
+              </button>
+              <button
+                type="button"
+                className="segmented-btn"
+                aria-pressed={simMode === 'adaptive'}
+                onClick={() => setSimMode('adaptive')}
+              >
+                <Zap size={15} aria-hidden="true" />
+                <span>Uyarlanabilir (3–5 Soru)</span>
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="split-grid">
-          {/* Sol: Kilitli Öğrenci Karnesi veya Simülasyon/Uyarlanabilir Mod */}
           <div>
-            {mode === 'report' ? (
+            {scope === 'student' ? (
               !studentSubmission ? (
                 <div className="locked-empty-state">
                   <span className="locked-empty-icon" aria-hidden="true">
@@ -335,23 +333,22 @@ export function PredictionPanel({
                     açıklanacak.
                   </p>
                   <div className="toolbar" style={{ justifyContent: 'center', marginTop: '0.5rem' }}>
-                    <button type="button" className="btn btn-primary btn-lg btn-glow" onClick={onStartQuiz}>
-                      <Play size={16} aria-hidden="true" />
-                      <span>15 Soruluk Seviye Testine Başla</span>
-                    </button>
                     <button
                       type="button"
-                      className="btn btn-hero-secondary"
-                      onClick={() => setMode('sim15')}
+                      className="btn btn-primary btn-lg btn-glow"
+                      onClick={onStartQuiz}
                     >
-                      <ListChecks size={15} aria-hidden="true" />
-                      <span>Örnek 301 / 302 ile Simülasyonu Gör</span>
+                      <Play size={16} aria-hidden="true" />
+                      <span>15 Soruluk Seviye Testine Başla</span>
                     </button>
                   </div>
                 </div>
               ) : (
                 <>
-                  <div className="toolbar" style={{ justifyContent: 'space-between', marginBlockEnd: '0.9rem' }}>
+                  <div
+                    className="toolbar"
+                    style={{ justifyContent: 'space-between', marginBlockEnd: '0.9rem' }}
+                  >
                     <div className="toolbar">
                       <span className="pill pill-accent">
                         <Lock size={13} aria-hidden="true" />
@@ -406,12 +403,11 @@ export function PredictionPanel({
                       const isCorrect = ans === 1;
                       if (reportFilter === 'wrong' && isCorrect) return null;
                       if (reportFilter === 'correct' && !isCorrect) return null;
-                      const usedInPath = pathQuestionSet.has(q.index);
 
                       return (
                         <article
                           key={q.code}
-                          className={`locked-q-card ${isCorrect ? 'is-ok' : 'is-wrong'} ${usedInPath ? 'is-path' : ''}`}
+                          className={`locked-q-card ${isCorrect ? 'is-ok' : 'is-wrong'}`}
                         >
                           <div className="locked-q-top">
                             <div className="question-meta">
@@ -421,19 +417,10 @@ export function PredictionPanel({
                                   {q.targetLevel}
                                 </span>
                                 <span className="pill">{q.skill}</span>
-                                {usedInPath && (
-                                  <span
-                                    className="pill pill-accent"
-                                    style={{ padding: '0.1rem 0.45rem', fontSize: '0.7rem' }}
-                                  >
-                                    Karar yolu
-                                  </span>
-                                )}
                               </div>
                               <p className="locked-q-topic">{q.shortTopic}</p>
                             </div>
 
-                            {/* Kilitli (değiştirilemez) Yeşil / Kırmızı Durum Göstergesi */}
                             <div
                               className="locked-status-pair"
                               aria-label={`${q.code} sonucu: ${isCorrect ? 'Doğru (kilitli)' : 'Yanlış (kilitli)'}`}
@@ -475,7 +462,7 @@ export function PredictionPanel({
                   </div>
                 </>
               )
-            ) : mode === 'sim15' ? (
+            ) : simMode === 'sim15' ? (
               <>
                 <div className="toolbar" style={{ marginBlockEnd: '0.85rem' }}>
                   <button
@@ -643,19 +630,21 @@ export function PredictionPanel({
                       %{((1 - adaptiveWalk.result.questionsUsedCount / 60) * 100).toFixed(0)} zaman
                       tasarrufu
                     </strong>{' '}
-                    sağlandı. Tahmin özetinden önerilen sınıfı ve karar yolunu inceleyebilirsiniz.
+                    sağlandı.
                   </div>
                 )}
               </div>
             )}
           </div>
 
-          {/* Sağ: Canlı Tahmin & Sınıf Önerisi Özeti */}
+          {/* Sağ: Önerilen Sınıf & Özet */}
           <aside className="card" style={{ background: 'var(--bg-canvas)', padding: '1.15rem' }}>
             {activePrediction && levelInfo ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div className="prediction-hero">
-                  <span className={`cefr-badge cefr-badge-lg cefr-${activePrediction.predictedLevel}`}>
+                  <span
+                    className={`cefr-badge cefr-badge-lg cefr-${activePrediction.predictedLevel}`}
+                  >
                     {activePrediction.predictedLevel}
                   </span>
                   <div style={{ minInlineSize: 0 }}>
@@ -667,12 +656,15 @@ export function PredictionPanel({
                 </div>
 
                 {activePrediction.guardrailNote && (
-                  <div className="callout" style={{ padding: '0.68rem 0.85rem', fontSize: '0.82rem' }}>
-                    <strong>Tutarlılık Kalibrasyonu:</strong> {activePrediction.guardrailNote}
+                  <div
+                    className="callout"
+                    style={{ padding: '0.68rem 0.85rem', fontSize: '0.82rem' }}
+                  >
+                    <strong>Değerlendirme Notu:</strong> {activePrediction.guardrailNote}
                   </div>
                 )}
 
-                {mode === 'sim15' && referenceStudent && (
+                {scope === 'advisor' && simMode === 'sim15' && referenceStudent && (
                   <div
                     className={`callout ${exactRefMatch ? 'callout-accent' : ''}`}
                     style={{ padding: '0.65rem 0.85rem' }}
@@ -691,91 +683,105 @@ export function PredictionPanel({
                   {levelInfo.summary}
                 </p>
 
-                <div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontSize: '0.82rem',
-                      fontWeight: 600,
-                      marginBlockEnd: '0.35rem',
-                    }}
-                  >
-                    <span>Yaprak Güven Oranı</span>
-                    <span className="mono">
-                      %{(activePrediction.confidence * 100).toFixed(0)} (
-                      {activePrediction.leafSampleCount} öğrenci)
-                    </span>
-                  </div>
-                  <div className="dist-bars">
-                    {CEFR_LEVELS.map((lvl: CEFRLevel) => {
-                      const count = activePrediction.distribution[lvl];
-                      const pct =
-                        activePrediction.leafSampleCount > 0
-                          ? (count / activePrediction.leafSampleCount) * 100
-                          : 0;
-                      return (
-                        <div key={lvl} className="dist-row">
-                          <span className={`cefr-badge cefr-${lvl}`}>{lvl}</span>
-                          <div className="bar-track" aria-hidden="true">
-                            <div className="bar-fill" style={{ width: `${pct}%` }} />
-                          </div>
-                          <span className="mono" style={{ textAlign: 'end', color: 'var(--text-muted)' }}>
-                            %{pct.toFixed(0)}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div>
-                  <h4 style={{ fontSize: '0.92rem', marginBlockEnd: '0.45rem' }}>
-                    Neden {activePrediction.predictedLevel}? (Karar Yolu ·{' '}
-                    {activePrediction.questionsUsedCount} soru)
-                  </h4>
-                  {activePrediction.path.length === 0 ? (
-                    <div className="callout">
-                      Veri setindeki eğitim örnekleri tek bir sınıfta toplandığı için ek soru
-                      bölünmesi gerekmedi.
+                {scope === 'advisor' && (
+                  <>
+                    <div>
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          fontSize: '0.82rem',
+                          fontWeight: 600,
+                          marginBlockEnd: '0.35rem',
+                        }}
+                      >
+                        <span>Yaprak Güven Oranı</span>
+                        <span className="mono">
+                          %{(activePrediction.confidence * 100).toFixed(0)} (
+                          {activePrediction.leafSampleCount} öğrenci)
+                        </span>
+                      </div>
+                      <div className="dist-bars">
+                        {CEFR_LEVELS.map((lvl: CEFRLevel) => {
+                          const count = activePrediction.distribution[lvl];
+                          const pct =
+                            activePrediction.leafSampleCount > 0
+                              ? (count / activePrediction.leafSampleCount) * 100
+                              : 0;
+                          return (
+                            <div key={lvl} className="dist-row">
+                              <span className={`cefr-badge cefr-${lvl}`}>{lvl}</span>
+                              <div className="bar-track" aria-hidden="true">
+                                <div className="bar-fill" style={{ width: `${pct}%` }} />
+                              </div>
+                              <span
+                                className="mono"
+                                style={{ textAlign: 'end', color: 'var(--text-muted)' }}
+                              >
+                                %{pct.toFixed(0)}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                  ) : (
-                    <ol className="path-list">
-                      {activePrediction.path.map((step, idx) => {
-                        const q = QUESTIONS[step.questionIndex];
-                        return (
-                          <li key={step.nodeId} className="path-step">
-                            <span>
-                              <strong className="mono">
-                                {idx + 1}. {q.code}
-                              </strong>{' '}
-                              — {q.topic}
-                            </span>
-                            <span
-                              className={`pill ${step.answer === 1 ? 'pill-mint' : 'pill-danger'}`}
-                            >
-                              {step.answer === 1 ? 'Doğru (1)' : 'Yanlış (0)'}
-                            </span>
-                          </li>
-                        );
-                      })}
-                    </ol>
-                  )}
-                </div>
+
+                    <div>
+                      <h4 style={{ fontSize: '0.92rem', marginBlockEnd: '0.45rem' }}>
+                        Neden {activePrediction.predictedLevel}? (Karar Yolu ·{' '}
+                        {activePrediction.questionsUsedCount} soru)
+                      </h4>
+                      {activePrediction.path.length === 0 ? (
+                        <div className="callout">
+                          Veri setindeki eğitim örnekleri tek bir sınıfta toplandığı için ek soru
+                          bölünmesi gerekmedi.
+                        </div>
+                      ) : (
+                        <ol className="path-list">
+                          {activePrediction.path.map((step, idx) => {
+                            const q = QUESTIONS[step.questionIndex];
+                            return (
+                              <li key={step.nodeId} className="path-step">
+                                <span>
+                                  <strong className="mono">
+                                    {idx + 1}. {q.code}
+                                  </strong>{' '}
+                                  — {q.topic}
+                                </span>
+                                <span
+                                  className={`pill ${step.answer === 1 ? 'pill-mint' : 'pill-danger'}`}
+                                >
+                                  {step.answer === 1 ? 'Doğru (1)' : 'Yanlış (0)'}
+                                </span>
+                              </li>
+                            );
+                          })}
+                        </ol>
+                      )}
+                    </div>
+                  </>
+                )}
 
                 <div className="toolbar">
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={() => onInspectInTree(activePrediction)}
-                  >
-                    <GitBranch size={15} aria-hidden="true" />
-                    <span>Ağaçta Bu Yolu Gör</span>
-                  </button>
+                  {scope === 'advisor' ? (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => onInspectInTree(activePrediction)}
+                    >
+                      <GitBranch size={15} aria-hidden="true" />
+                      <span>Ağaçta Bu Yolu Gör</span>
+                    </button>
+                  ) : (
+                    <button type="button" className="btn btn-primary btn-sm" onClick={onStartQuiz}>
+                      <RotateCcw size={15} aria-hidden="true" />
+                      <span>Testi Tekrar Çöz</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="btn btn-sm"
-                    onClick={() => copyCounselorSummary(activePrediction)}
+                    onClick={() => copySummary(activePrediction)}
                   >
                     {copyStatus === 'copied' ? (
                       <>
@@ -790,7 +796,7 @@ export function PredictionPanel({
                     ) : (
                       <>
                         <Copy size={15} aria-hidden="true" />
-                        <span>Raporu Kopyala</span>
+                        <span>Özeti Kopyala</span>
                       </>
                     )}
                   </button>
@@ -799,14 +805,14 @@ export function PredictionPanel({
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 <h3 style={{ fontSize: '1.05rem' }}>
-                  {mode === 'report' ? 'Danışmanlık Raporun Bekleniyor' : 'Canlı Karar İlerlemesi'}
+                  {scope === 'student' ? 'Seviye Önerin Hazırlanacak' : 'Canlı Karar İlerlemesi'}
                 </h3>
                 <p className="card-subtitle" style={{ margin: 0 }}>
-                  {mode === 'report'
-                    ? '15 soruluk seviye testini tamamladığın anda önerilen sınıfın, model güven dağılımı ve karar yolu burada otomatik açılır.'
+                  {scope === 'student'
+                    ? '15 soruluk seviye testini tamamladığın anda önerilen sınıfın, haftalık ders saati ve konu eksiklerin burada otomatik açılır.'
                     : 'Soldaki soruları yanıtladıkça karar ağacı olasılıkları daraltır.'}
                 </p>
-                {mode === 'adaptive' && !adaptiveWalk.done && adaptiveWalk.path.length > 0 ? (
+                {scope === 'advisor' && !adaptiveWalk.done && adaptiveWalk.path.length > 0 ? (
                   <ol className="path-list">
                     {adaptiveWalk.path.map((step, idx) => (
                       <li key={step.nodeId} className="path-step">
@@ -824,11 +830,10 @@ export function PredictionPanel({
                   </ol>
                 ) : (
                   <div className="callout">
-                    {mode === 'report' ? (
+                    {scope === 'student' ? (
                       <>
-                        İstersen üstten <strong>Simülasyon</strong> moduna geçip müşteri dosyasındaki{' '}
-                        <strong className="mono">301 (A2)</strong> ve{' '}
-                        <strong className="mono">302 (B2)</strong> kayıtlarını da inceleyebilirsin.
+                        Sınav yaklaşık <strong>2–4 dakika</strong> sürer ve hiçbir kişisel bilgin
+                        istenmez.
                       </>
                     ) : (
                       <>

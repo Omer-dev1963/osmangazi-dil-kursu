@@ -1,17 +1,24 @@
 import { useRef } from 'react';
 import {
+  ArrowLeft,
   BarChart3,
+  BookOpen,
   BookOpenCheck,
   ClipboardCheck,
   Database,
   GitBranch,
   GraduationCap,
   ShieldCheck,
+  Sliders,
   Sparkles,
 } from 'lucide-react';
 import { CEFRLevel } from '../types/placement';
 
-export type TabKey = 'quiz' | 'predict' | 'agreement' | 'questions' | 'tree' | 'dataset';
+export type ViewMode = 'student' | 'advisor';
+
+export type StudentTabKey = 'quiz' | 'report' | 'programs';
+export type AdvisorTabKey = 'simulator' | 'agreement' | 'questions' | 'tree' | 'dataset';
+export type TabKey = StudentTabKey | AdvisorTabKey;
 
 interface TabDef {
   key: TabKey;
@@ -19,34 +26,40 @@ interface TabDef {
   icon: typeof Sparkles;
 }
 
-export const APP_TABS: readonly TabDef[] = [
+export const STUDENT_TABS: readonly TabDef[] = [
   { key: 'quiz', label: 'Seviye Testi', icon: Sparkles },
-  { key: 'predict', label: 'Danışmanlık', icon: ClipboardCheck },
+  { key: 'report', label: 'Sınav Karnem', icon: ClipboardCheck },
+  { key: 'programs', label: 'Programlar & SSS', icon: BookOpen },
+] as const;
+
+export const ADVISOR_TABS: readonly TabDef[] = [
+  { key: 'simulator', label: 'Hızlı Tahmin', icon: Sliders },
   { key: 'agreement', label: 'Uyuşma', icon: BookOpenCheck },
-  { key: 'questions', label: 'Sorular', icon: BarChart3 },
+  { key: 'questions', label: 'Ayırt Edicilik', icon: BarChart3 },
   { key: 'tree', label: 'Karar Ağacı', icon: GitBranch },
-  { key: 'dataset', label: 'Veri & Ayar', icon: Database },
+  { key: 'dataset', label: 'Veri & CSV', icon: Database },
 ] as const;
 
 interface TopBarProps {
+  viewMode: ViewMode;
   activeTab: TabKey;
   onSelectTab: (tab: TabKey) => void;
-  studentCount: number;
-  exactAccuracyPct: number;
+  onSwitchViewMode: (next: ViewMode) => void;
   latestQuizLevel: CEFRLevel | null;
 }
 
 export function TopBar({
+  viewMode,
   activeTab,
   onSelectTab,
-  studentCount,
-  exactAccuracyPct,
+  onSwitchViewMode,
   latestQuizLevel,
 }: TopBarProps) {
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const tabs = viewMode === 'student' ? STUDENT_TABS : ADVISOR_TABS;
 
   function selectAndFocus(index: number) {
-    const nextTab = APP_TABS[index];
+    const nextTab = tabs[index];
     onSelectTab(nextTab.key);
     const el = buttonRefs.current[index];
     if (el) {
@@ -56,7 +69,7 @@ export function TopBar({
   }
 
   function handleKeyDown(event: React.KeyboardEvent, currentIndex: number) {
-    const count = APP_TABS.length;
+    const count = tabs.length;
     if (event.key === 'ArrowRight') {
       event.preventDefault();
       selectAndFocus((currentIndex + 1) % count);
@@ -81,17 +94,23 @@ export function TopBar({
           </div>
           <div className="brand-text">
             <h1 className="brand-title">Osmangazi</h1>
-            <p className="brand-subtitle">Dil Kursu</p>
+            <p className="brand-subtitle">
+              {viewMode === 'student' ? 'Dil Kursu · Bursa' : 'Danışman & YZ Paneli'}
+            </p>
           </div>
         </div>
 
         <nav className="nav-wrap" aria-label="Ana sekmeler">
           <div
             role="tablist"
-            aria-label="Osmangazi seviye testi ve analiz görünümleri"
+            aria-label={
+              viewMode === 'student'
+                ? 'Öğrenci seviye testi ve program sekmeleri'
+                : 'Danışman ve yapay zekâ analiz sekmeleri'
+            }
             className="tablist"
           >
-            {APP_TABS.map((tab, index) => {
+            {tabs.map((tab, index) => {
               const Icon = tab.icon;
               const selected = activeTab === tab.key;
               return (
@@ -117,39 +136,37 @@ export function TopBar({
                 >
                   <Icon size={16} aria-hidden="true" />
                   <span>{tab.label}</span>
+                  {tab.key === 'report' && latestQuizLevel && (
+                    <span className={`cefr-badge cefr-${latestQuizLevel} tab-level-dot`}>
+                      {latestQuizLevel}
+                    </span>
+                  )}
                 </button>
               );
             })}
           </div>
         </nav>
 
-        <div className="topbar-profile" aria-label="Akademi ve seviye durumu">
-          <span className="topbar-divider" aria-hidden="true" />
-          {latestQuizLevel ? (
+        <div className="topbar-actions">
+          {viewMode === 'student' ? (
             <button
               type="button"
-              className="status-chip status-chip-btn"
-              onClick={() => onSelectTab('predict')}
-              title="Sınav karneni ve konu eksiklerini gör"
+              className="btn btn-sm mode-switch-btn"
+              onClick={() => onSwitchViewMode('advisor')}
+              title="Kurs danışmanı ve yapay zekâ karar ağacı analiz panelini aç"
             >
-              <span className={`cefr-badge cefr-${latestQuizLevel}`}>{latestQuizLevel}</span>
-              <span className="profile-meta">
-                <strong>Seviyen Hazır</strong>
-                <small>Danışmanlık karnesi →</small>
-              </span>
+              <ShieldCheck size={15} aria-hidden="true" />
+              <span>Danışman &amp; YZ Paneli</span>
             </button>
           ) : (
-            <div className="status-chip">
-              <span className="status-icon" aria-hidden="true">
-                <ShieldCheck size={17} />
-              </span>
-              <div className="profile-meta">
-                <strong>CEFR A1–C1</strong>
-                <small>
-                  {studentCount} kayıt · %{exactAccuracyPct.toFixed(0)} uyuşma
-                </small>
-              </div>
-            </div>
+            <button
+              type="button"
+              className="btn btn-sm mode-switch-btn is-advisor"
+              onClick={() => onSwitchViewMode('student')}
+            >
+              <ArrowLeft size={15} aria-hidden="true" />
+              <span>Öğrenci Ekranı</span>
+            </button>
           )}
         </div>
       </div>

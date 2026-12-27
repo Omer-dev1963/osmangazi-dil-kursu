@@ -12,8 +12,15 @@ describe('Student Quiz Bank & 3-Sentence Personalized Report', () => {
       expect(q.options).toHaveLength(4);
       expect(q.correctIndex).toBeGreaterThanOrEqual(0);
       expect(q.correctIndex).toBeLessThanOrEqual(3);
+      expect(q.gapAdviceTr.length).toBeGreaterThan(20);
     });
     expect(CHEST_REWARDS).toHaveLength(3);
+    // Kurs sahibinin onaylamadığı ticari indirim/kupon ifadeleri olmamalı
+    for (const reward of CHEST_REWARDS) {
+      expect(reward.title.toLowerCase()).not.toContain('indirim');
+      expect(reward.description.toLowerCase()).not.toContain('indirim');
+      expect(reward.studyTip.length).toBeGreaterThan(20);
+    }
   });
 
   it('always keeps the personalized report strictly at most 3 sentences across all levels', () => {

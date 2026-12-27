@@ -4,9 +4,10 @@ import { DatasetPanel } from './components/DatasetPanel';
 import { DecisionTreePanel } from './components/DecisionTreePanel';
 import { KpiStrip } from './components/KpiStrip';
 import { PredictionPanel, StudentQuizSubmission } from './components/PredictionPanel';
+import { ProgramsPanel } from './components/ProgramsPanel';
 import { QuestionsPanel } from './components/QuestionsPanel';
 import { StudentQuizPanel } from './components/StudentQuizPanel';
-import { TabKey, TopBar } from './components/TopBar';
+import { TabKey, TopBar, ViewMode } from './components/TopBar';
 import {
   DEFAULT_DATASET,
   DEFAULT_TREE_CONFIG,
@@ -16,16 +17,47 @@ import { predictWithTree } from './ml/decisionTree';
 import { trainPlacementModel } from './ml/placementEngine';
 import { BinaryAnswer, PredictionResult, StudentRecord, TreeConfig } from './types/placement';
 
+const SUBMISSION_STORAGE_KEY = 'osmangazi_student_submission_v1';
+
+function loadSavedSubmissionAnswers(): BinaryAnswer[] | null {
+  try {
+    const raw = localStorage.getItem(SUBMISSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed) || parsed.length !== 15) return null;
+    const normalized: BinaryAnswer[] = [];
+    for (const item of parsed) {
+      if (item === 1) normalized.push(1);
+      else if (item === 0) normalized.push(0);
+      else return null;
+    }
+    return normalized;
+  } catch {
+    return null;
+  }
+}
+
+function saveSubmissionAnswers(answers: BinaryAnswer[]): void {
+  try {
+    localStorage.setItem(SUBMISSION_STORAGE_KEY, JSON.stringify(answers));
+  } catch {
+    // Depolama kapalıysa sessizce yoksay
+  }
+}
+
 export default function App() {
+  const [viewMode, setViewMode] = useState<ViewMode>('student');
   const [activeTab, setActiveTab] = useState<TabKey>('quiz');
   const [dataset, setDataset] = useState<StudentRecord[]>(() => [...DEFAULT_DATASET]);
   const [isCustomDataset, setIsCustomDataset] = useState(false);
   const [config, setConfig] = useState<TreeConfig>(() => ({ ...DEFAULT_TREE_CONFIG }));
 
-  // Öğrencinin 15 soruluk sınavdan gelen kilitli yanıtları
-  const [studentSubmission, setStudentSubmission] = useState<StudentQuizSubmission | null>(null);
+  // Öğrencinin 15 soruluk sınavdan gelen kilitli yanıtları (sayfa yenilenince korunur)
+  const [savedStudentAnswers, setSavedStudentAnswers] = useState<BinaryAnswer[] | null>(() =>
+    loadSavedSubmissionAnswers(),
+  );
 
-  // Simülasyon modunda varsayılan olarak müşteri dosyasındaki Örnek 302 (B2) yüklü başlar
+  // Danışman simülasyonunda varsayılan olarak müşteri dosyasındaki Örnek 302 (B2) yüklü başlar
   const [simAnswers, setSimAnswers] = useState<BinaryAnswer[]>(() => [
     ...INSTRUCTOR_SAMPLE_RECORDS[1].answers,
   ]);
@@ -35,40 +67,46 @@ export default function App() {
   const [highlightedPrediction, setHighlightedPrediction] = useState<PredictionResult | null>(
     null,
   );
-  const [openSimulatorSignal, setOpenSimulatorSignal] = useState(0);
 
   const model = useMemo(() => trainPlacementModel(dataset, config), [dataset, config]);
 
-  // Veri seti veya ağaç ayarı değiştiğinde öğrencinin kilitli sınav yanıtlarını güncel modelle yeniden puanla
   const liveStudentSubmission = useMemo<StudentQuizSubmission | null>(() => {
-    if (!studentSubmission) return null;
+    if (!savedStudentAnswers) return null;
     return {
-      answers: studentSubmission.answers,
-      prediction: predictWithTree(model.root, studentSubmission.answers),
+      answers: savedStudentAnswers,
+      prediction: predictWithTree(model.root, savedStudentAnswers),
     };
-  }, [studentSubmission, model.root]);
+  }, [savedStudentAnswers, model.root]);
 
   const simPrediction = useMemo(
     () => predictWithTree(model.root, simAnswers),
     [model.root, simAnswers],
   );
 
+  function handleSwitchViewMode(next: ViewMode) {
+    setViewMode(next);
+    setActiveTab(next === 'student' ? 'quiz' : 'simulator');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   function handleInspectStudent(student: StudentRecord) {
     setSimAnswers([...student.answers]);
     setReferenceStudent(student);
     setHighlightedPrediction(null);
-    setOpenSimulatorSignal((n) => n + 1);
-    setActiveTab('predict');
+    setViewMode('advisor');
+    setActiveTab('simulator');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function handleInspectInTree(prediction: PredictionResult) {
     setHighlightedPrediction(prediction);
+    setViewMode('advisor');
     setActiveTab('tree');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function handleStartQuizFromAdvisor() {
+  function handleStartQuiz() {
+    setViewMode('student');
     setActiveTab('quiz');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -76,33 +114,41 @@ export default function App() {
   return (
     <div className="app-shell">
       <TopBar
+        viewMode={viewMode}
         activeTab={activeTab}
         onSelectTab={setActiveTab}
-        studentCount={model.totalStudents}
-        exactAccuracyPct={model.evaluation.exactAccuracy * 100}
+        onSwitchViewMode={handleSwitchViewMode}
         latestQuizLevel={liveStudentSubmission?.prediction.predictedLevel ?? null}
       />
 
       <main className="main-content">
-        {activeTab !== 'quiz' && <KpiStrip model={model} />}
+        {viewMode === 'advisor' && <KpiStrip model={model} />}
 
+        {/* ÖĞRENCİ VİTRİNİ SEKMELERİ */}
         <div
           role="tabpanel"
           id="panel-quiz"
           aria-labelledby="tab-quiz"
-          hidden={activeTab !== 'quiz'}
+          hidden={!(viewMode === 'student' && activeTab === 'quiz')}
         >
           <StudentQuizPanel
             model={model}
             dataset={dataset}
             onCompleteQuiz={(quizBinary, quizPred) => {
-              setStudentSubmission({ answers: quizBinary, prediction: quizPred });
+              setSavedStudentAnswers(quizBinary);
+              saveSubmissionAnswers(quizBinary);
               setSimAnswers(quizBinary);
               setReferenceStudent(null);
               setHighlightedPrediction(quizPred);
             }}
-            onOpenCounselorMode={() => {
-              setActiveTab('predict');
+            onOpenStudentReport={() => {
+              setViewMode('student');
+              setActiveTab('report');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenPrograms={() => {
+              setViewMode('student');
+              setActiveTab('programs');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onInspectInTree={handleInspectInTree}
@@ -111,25 +157,66 @@ export default function App() {
 
         <div
           role="tabpanel"
-          id="panel-predict"
-          aria-labelledby="tab-predict"
-          hidden={activeTab !== 'predict'}
+          id="panel-report"
+          aria-labelledby="tab-report"
+          hidden={!(viewMode === 'student' && activeTab === 'report')}
         >
-          {activeTab === 'predict' && (
+          {viewMode === 'student' && activeTab === 'report' && (
             <PredictionPanel
+              scope="student"
               model={model}
               dataset={dataset}
               studentSubmission={liveStudentSubmission}
               answers={simAnswers}
               referenceStudent={referenceStudent}
-              openSimulatorSignal={openSimulatorSignal}
               onChangeAnswers={(next, ref) => {
                 setSimAnswers(next);
                 setReferenceStudent(ref);
                 setHighlightedPrediction(null);
               }}
               onInspectInTree={handleInspectInTree}
-              onStartQuiz={handleStartQuizFromAdvisor}
+              onStartQuiz={handleStartQuiz}
+            />
+          )}
+        </div>
+
+        <div
+          role="tabpanel"
+          id="panel-programs"
+          aria-labelledby="tab-programs"
+          hidden={!(viewMode === 'student' && activeTab === 'programs')}
+        >
+          {viewMode === 'student' && activeTab === 'programs' && (
+            <ProgramsPanel
+              dataset={dataset}
+              latestQuizLevel={liveStudentSubmission?.prediction.predictedLevel ?? null}
+              onStartQuiz={handleStartQuiz}
+            />
+          )}
+        </div>
+
+        {/* DANIŞMAN & YAPAY ZEKÂ PANELİ SEKMELERİ */}
+        <div
+          role="tabpanel"
+          id="panel-simulator"
+          aria-labelledby="tab-simulator"
+          hidden={!(viewMode === 'advisor' && activeTab === 'simulator')}
+        >
+          {viewMode === 'advisor' && activeTab === 'simulator' && (
+            <PredictionPanel
+              scope="advisor"
+              model={model}
+              dataset={dataset}
+              studentSubmission={liveStudentSubmission}
+              answers={simAnswers}
+              referenceStudent={referenceStudent}
+              onChangeAnswers={(next, ref) => {
+                setSimAnswers(next);
+                setReferenceStudent(ref);
+                setHighlightedPrediction(null);
+              }}
+              onInspectInTree={handleInspectInTree}
+              onStartQuiz={handleStartQuiz}
             />
           )}
         </div>
@@ -138,9 +225,9 @@ export default function App() {
           role="tabpanel"
           id="panel-agreement"
           aria-labelledby="tab-agreement"
-          hidden={activeTab !== 'agreement'}
+          hidden={!(viewMode === 'advisor' && activeTab === 'agreement')}
         >
-          {activeTab === 'agreement' && (
+          {viewMode === 'advisor' && activeTab === 'agreement' && (
             <AgreementPanel model={model} onInspectStudent={handleInspectStudent} />
           )}
         </div>
@@ -149,18 +236,18 @@ export default function App() {
           role="tabpanel"
           id="panel-questions"
           aria-labelledby="tab-questions"
-          hidden={activeTab !== 'questions'}
+          hidden={!(viewMode === 'advisor' && activeTab === 'questions')}
         >
-          {activeTab === 'questions' && <QuestionsPanel model={model} />}
+          {viewMode === 'advisor' && activeTab === 'questions' && <QuestionsPanel model={model} />}
         </div>
 
         <div
           role="tabpanel"
           id="panel-tree"
           aria-labelledby="tab-tree"
-          hidden={activeTab !== 'tree'}
+          hidden={!(viewMode === 'advisor' && activeTab === 'tree')}
         >
-          {activeTab === 'tree' && (
+          {viewMode === 'advisor' && activeTab === 'tree' && (
             <DecisionTreePanel
               model={model}
               activePrediction={
@@ -174,9 +261,9 @@ export default function App() {
           role="tabpanel"
           id="panel-dataset"
           aria-labelledby="tab-dataset"
-          hidden={activeTab !== 'dataset'}
+          hidden={!(viewMode === 'advisor' && activeTab === 'dataset')}
         >
-          {activeTab === 'dataset' && (
+          {viewMode === 'advisor' && activeTab === 'dataset' && (
             <DatasetPanel
               dataset={dataset}
               isCustomDataset={isCustomDataset}
