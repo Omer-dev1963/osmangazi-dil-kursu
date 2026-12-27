@@ -372,7 +372,7 @@ export function StudentQuizPanel({
                 onClick={onOpenPrograms}
               >
                 <BookOpen size={16} aria-hidden="true" />
-                <span>Eğitim Programlarını İncele</span>
+                <span>Eğitim Programları</span>
               </button>
             </div>
           </div>

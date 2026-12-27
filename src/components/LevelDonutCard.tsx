@@ -108,8 +108,8 @@ export function LevelDonutCard({
       </div>
 
       <p className="donut-foot">
-        Veri setindeki tüm seviyeler dengeli temsil edildiği için karar ağacı her düzeyde adil eşik
-        öğrenir.
+        Osmangazi Dil Kursu&apos;nda A1&apos;den C1&apos;e kadar her seviyede en fazla 14 kişilik
+        düzenli sınıflar açılır.
       </p>
     </section>
   );
