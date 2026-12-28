@@ -2,7 +2,9 @@
 
 **Ders:** Yapay Zekâya Giriş (2026–2027 Güz) · Uludağ Üniversitesi Teknik Bilimler MYO  
 **Takım:** Algol · **Müşteri:** Osmangazi Dil Kursu (Kurs Müdürü Esra Hanım)  
-**Geliştirici:** Ömer Karatay (`222503025`)
+**Geliştirici:** Ömer Karatay (`222503025`)  
+**Canlı Uygulama (Vercel):** https://osmangazi-dil-kursu.vercel.app  
+**11. Hafta Ücretsiz API Mini Uygulaması:** https://bursa-hava-doviz.vercel.app ([GitHub](https://github.com/Omer-dev1963/bursa-hava-doviz))
 
 > *Not: Firma ve kişiler hayalidir; dersin projesi için hazırlanmıştır.*
 
