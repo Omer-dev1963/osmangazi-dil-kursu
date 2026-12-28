@@ -114,11 +114,11 @@ Depo doğrudan **Vercel**'e bağlandığında Vite projesi olarak otomatik algı
 
 ## 7. Dal (Branch) ve Geri Alma (Revert) Pratiği (10. Hafta)
 
-- **Özellik Dalı:** `feature/sinif-dagilim-ozeti` (commit `10bf72e`) — kurs danışmanları için 100 kayıtlık tahmini sınıf ve şube planlama kartı (`ClassDistributionCard.tsx`) eklendi.
+- **Özellik Dalı:** `feature/sinif-dagilim-ozeti` (commit `d35c844`) — kurs danışmanları için 100 kayıtlık tahmini sınıf ve şube planlama kartı (`ClassDistributionCard.tsx`) eklendi.
 - **Vercel Önizleme (Preview) Adresi:** https://osmangazi-dil-kursu-git-feature-sinif-dagil-914d41-omer-dev1963.vercel.app
-- **Main'e Birleştirme (Merge):** `95561cb` (`git merge --no-ff feature/sinif-dagilim-ozeti`)
+- **Main'e Birleştirme (Merge):** `c894d0a` (`git merge --no-ff feature/sinif-dagilim-ozeti`)
 - **Bilerek Bozuk Commit ve `git revert`:**
-  - Bozuk commit: `9f2ab8c` (`computeGini` formülü bilerek `1 + sumSquares` yapılarak `Vitest`'te 6 testin başarısız olduğu doğrulandı).
-  - Geri alma commit'i: `f7d366e` (`git revert --no-edit 9f2ab8c` ile temizce geri alındı ve tüm testler yeniden geçti).
+  - Bozuk commit: `15f379a` (`computeGini` formülü bilerek `1 + sumSquares` yapılarak `Vitest`'te 6 testin başarısız olduğu doğrulandı).
+  - Geri alma commit'i: `6600bca` (`git revert --no-edit` ile temizce geri alındı ve tüm testler yeniden geçti).
 
 ![Git Dal ve Geri Alma Geçmişi](./docs/git-revert-history.png)
